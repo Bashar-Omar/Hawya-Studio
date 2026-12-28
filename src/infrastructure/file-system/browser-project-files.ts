@@ -1,5 +1,16 @@
+import { ProjectArchiveError } from "@/domain/project/errors";
+import { DEFAULT_PROJECT_ARCHIVE_POLICY } from "@/infrastructure/archive/project-archive-policy";
+
 export class BrowserProjectFiles {
   async read(file: File): Promise<Uint8Array> {
+    // Enforce the same limit as the ZIP decoder before allocating the input buffer.
+    const limit = DEFAULT_PROJECT_ARCHIVE_POLICY.maxCompressedBytes;
+    if (file.size > limit) {
+      throw new ProjectArchiveError(
+        "archive-too-large",
+        `Project backups must be at most ${limit / 1024 ** 2} MiB.`,
+      );
+    }
     return new Uint8Array(await file.arrayBuffer());
   }
 

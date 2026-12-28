@@ -6,8 +6,13 @@ import type { ProjectSetupDraft } from "@/domain/project/setup-draft";
 export interface ProjectLibraryItem {
   id: ProjectId;
   metadata: ProjectMetadata;
+  palette: readonly string[];
   setupDraft?: ProjectSetupDraft;
   backupRecommended: boolean;
+}
+
+function activity({ updatedAt, lastOpenedAt }: ProjectMetadata) {
+  return Math.max(Date.parse(updatedAt), Date.parse(lastOpenedAt ?? updatedAt));
 }
 
 export class ProjectLibraryQuery {
@@ -23,19 +28,18 @@ export class ProjectLibraryQuery {
     ]);
     const draftByProject = new Map(drafts.map((draft) => [draft.projectId, draft]));
     return projects
-      .map(({ id, metadata }) => {
+      .map(({ id, metadata, palette }) => {
         const setupDraft = draftByProject.get(id);
         return {
           id,
           metadata,
+          palette: palette ?? [],
           ...(setupDraft ? { setupDraft } : {}),
           backupRecommended: !metadata.lastBackupAt || metadata.updatedAt > metadata.lastBackupAt,
         };
       })
       .sort((left, right) => {
-        const leftActivity = left.metadata.lastOpenedAt ?? left.metadata.updatedAt;
-        const rightActivity = right.metadata.lastOpenedAt ?? right.metadata.updatedAt;
-        return rightActivity.localeCompare(leftActivity);
+        return activity(right.metadata) - activity(left.metadata);
       });
   }
 }

@@ -34,6 +34,8 @@ test("guide templates switch without losing semantic content and live tokens upd
   await expect(
     page.getByRole("heading", {
       name: "Brand guide",
+      exact: true,
+      level: 1,
     }),
   ).toBeVisible();
 

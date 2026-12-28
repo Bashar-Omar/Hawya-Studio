@@ -1,6 +1,11 @@
 export const enMessages = {
   "guide.replaceWarning":
     "Regenerating replaces all pages, including your edits. Save a backup first if you want to keep this version. Replace pages?",
+  "studio.filter": "Filter projects",
+  "studio.filter.all": "All",
+  "studio.filter.draft": "Drafts",
+  "studio.filter.backup": "Needs backup",
+  "studio.clear": "Clear filters",
   "studio.search": "Search by project or client",
   "studio.noMatches": "No matching projects",
   "wizard.chooseFile": "Drop a file here or click to browse",

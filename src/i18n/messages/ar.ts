@@ -3,6 +3,11 @@ import type { MessageCatalog } from "@/i18n/types";
 export const arMessages: MessageCatalog = {
   "guide.replaceWarning":
     "إعادة الإنشاء هتستبدل كل الصفحات بتعديلاتك. احفظ نسخة احتياطية لو محتاج النسخة الحالية. استبدال الصفحات؟",
+  "studio.filter": "تصفية المشاريع",
+  "studio.filter.all": "الكل",
+  "studio.filter.draft": "مسودات",
+  "studio.filter.backup": "تحتاج نسخة احتياطية",
+  "studio.clear": "مسح الفلاتر",
   "studio.search": "ابحث باسم المشروع أو العميل",
   "studio.noMatches": "لا توجد مشاريع مطابقة",
   "wizard.chooseFile": "اسحب الملف هنا أو اضغط لاختياره",
@@ -51,7 +56,7 @@ export const arMessages: MessageCatalog = {
   "studio.projects.emptyTitle": "ابدأ أول دليل هوية",
   "studio.projects.emptyBody": "ابدأ باسم، وأضف الشعار والألوان والخطوط وقتما تحب.",
   "studio.projects.create": "إنشاء مشروع",
-  "studio.projects.open": "فتح .hawya",
+  "studio.projects.open": "فتح ‎.hawya",
   "studio.privacy.title": "محلي بتصميمه",
   "studio.privacy.body": "لا يتضمن الهيكل الأساسي حسابًا أو حزمة تحليلات أو خادمًا إلزاميًا.",
   "studio.shell.railTitle": "مساحة العمل",

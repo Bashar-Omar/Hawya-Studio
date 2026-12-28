@@ -2,7 +2,7 @@
   "name": "hawya-studio",
   "version": "0.1.0",
   "private": true,
-  "description": "Free, open-source, local-first brand system production studio.",
+  "description": "A local-first studio for Arabic and English brand guidelines, design tokens and editable SVG.",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "engines": {
@@ -74,5 +74,15 @@
   "bugs": {
     "url": "https://github.com/Bashar-Omar/Hawya-Studio/issues"
   },
-  "homepage": "https://github.com/Bashar-Omar/Hawya-Studio#readme"
+  "keywords": [
+    "brand-guidelines",
+    "design-tools",
+    "design-tokens",
+    "local-first",
+    "arabic",
+    "rtl",
+    "svg",
+    "pwa"
+  ],
+  "homepage": "https://hawya-studio.vercel.app/"
 }

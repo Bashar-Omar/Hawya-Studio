@@ -209,6 +209,8 @@ async function createExportReadyProject(page: Page): Promise<void> {
   await expect(
     page.getByRole("heading", {
       name: "Brand guide",
+      exact: true,
+      level: 1,
     }),
   ).toBeVisible();
 

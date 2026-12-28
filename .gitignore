@@ -36,3 +36,7 @@ Thumbs.db
 # Generated reproducible PWA icons
 public/icons/hawya-192.png
 public/icons/hawya-512.png
+
+# Local browser smoke reports
+production-smoke-evidence/
+production-smoke-results/

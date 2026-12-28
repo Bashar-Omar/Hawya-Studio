@@ -50,4 +50,4 @@ pnpm check:static-fallback
 pnpm test:static-fallback
 ```
 
-Browser checks in this pass use headless Chromium on Linux. Viewport checks cover widths 320, 390, 768, 1024 and 1440 CSS pixels. Physical touch devices, Firefox, Safari and the Windows shell still need separate checks before a cross-browser release.
+The browser suite runs on Chromium. CI runs a smaller compatibility suite on Firefox and WebKit. Mobile widths use emulation. Test physical devices and native Safari separately when validating browser-specific behavior.

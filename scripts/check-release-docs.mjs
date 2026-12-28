@@ -51,3 +51,22 @@ for (const statement of ["Required environment secrets: **none**", "pnpm build",
 console.log(
   `Release docs gate passed: ${requiredFiles.length} required files and ${Object.keys(packageJson.dependencies ?? {}).length} direct production dependencies documented.`,
 );
+
+// The public overview uses inline Markdown links and a small HTML navigation row.
+const entryPoints = ["README.md", "README.ar.md", "docs/ENGINEERING.md"];
+let links = 0;
+for (const page of entryPoints) {
+  const markdown = await readFile(resolve(root, page), "utf8");
+  const targets = markdown.matchAll(/(?:\]\(|(?:href|src)=")([^)"\s]+)/g);
+  for (const [, href] of targets) {
+    if (/^(?:https?:|mailto:|#)/i.test(href)) continue;
+    const [path] = href.split(/[?#]/);
+    const target = resolve(root, page, "..", decodeURIComponent(path));
+    const entry = await stat(target).catch(() => undefined);
+    if (!entry || (entry.isFile() && entry.size === 0)) {
+      throw new Error(`Missing or empty documentation target in ${page}: ${href}`);
+    }
+    links++;
+  }
+}
+console.log(`Verified ${links} local documentation links across ${entryPoints.length} pages.`);

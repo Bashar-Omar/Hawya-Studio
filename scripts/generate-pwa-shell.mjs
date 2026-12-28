@@ -64,12 +64,21 @@ await writeFile(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, "utf8")
 
 const buildFiles = (await walk(DIST_DIR))
   .filter((path) => PRECACHE_EXTENSIONS.has(extname(path).toLowerCase()))
-  .map(webPath);
+  .map(webPath)
+  // Only the app shell belongs in offline storage. Exclude social cards and other public files.
+  .filter((url) => url.startsWith(withBase("assets/")) || url.startsWith(withBase("icons/")));
 const indexPath = withBase("index.html");
 const shellAssets = [basePath, indexPath, withBase("manifest.webmanifest"), ...buildFiles]
   .filter((value, index, values) => values.indexOf(value) === index)
   .sort();
-const version = createHash("sha256").update(shellAssets.join("\n")).digest("hex").slice(0, 16);
+// Stable paths such as index.html and the bundled sample fonts can change between builds.
+const fingerprint = createHash("sha256").update(shellAssets.join("\n"));
+for (const url of shellAssets) {
+  if (url === basePath) continue;
+  const bytes = await readFile(resolve(DIST_DIR, url.slice(basePath.length)));
+  fingerprint.update(createHash("sha256").update(bytes).digest());
+}
+const version = fingerprint.digest("hex").slice(0, 16);
 
 const source = `const CACHE_PREFIX = "hawya-shell-";
 const CACHE_NAME = CACHE_PREFIX + ${JSON.stringify(version)};

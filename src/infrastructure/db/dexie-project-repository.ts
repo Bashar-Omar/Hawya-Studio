@@ -1,4 +1,8 @@
-import type { ProjectListItem, ProjectRepository } from "@/application/ports/project-repository";
+import type {
+  BackupTracking,
+  ProjectListItem,
+  ProjectRepository,
+} from "@/application/ports/project-repository";
 import type { GuidePage, PageId } from "@/domain/guide/guide-document";
 import { StorageError } from "@/domain/project/errors";
 import { migrateProjectSnapshot } from "@/domain/project/migrations";
@@ -20,7 +24,7 @@ function asStorageError(message: string, cause: unknown): StorageError {
     : new StorageError("transaction-failed", message, cause);
 }
 
-export class DexieProjectRepository implements ProjectRepository {
+export class DexieProjectRepository implements ProjectRepository, BackupTracking {
   constructor(private readonly db: HawyaDatabase) {}
 
   async save(input: ProjectSnapshot): Promise<void> {
@@ -29,6 +33,8 @@ export class DexieProjectRepository implements ProjectRepository {
 
     const projectRow: ProjectRow = {
       id: project.id,
+      writeToken: crypto.randomUUID(),
+      palette: project.brand.colors.tokens.slice(0, 6).map((token) => token.srgbHex),
       schemaVersion: project.schemaVersion,
       name: project.metadata.name,
       updatedAt: project.metadata.updatedAt,
@@ -152,10 +158,32 @@ export class DexieProjectRepository implements ProjectRepository {
   async listMetadata(): Promise<ProjectListItem[]> {
     try {
       const rows = await this.db.projects.orderBy("updatedAt").reverse().toArray();
-      return rows.map((row) => ({ id: row.id, metadata: row.metadata }));
+      return rows.map(({ id, metadata, palette }) => ({
+        id,
+        metadata,
+        ...(palette ? { palette } : {}),
+      }));
     } catch (error) {
       throw asStorageError("Failed to list project metadata", error);
     }
+  }
+
+  async readWriteToken(id: ProjectId) {
+    const row = await this.db.projects.get(id);
+    return row && (row.writeToken ?? "legacy");
+  }
+
+  async recordBackup(id: ProjectId, token: string, timestamp: string) {
+    return this.db.transaction("rw", this.db.projects, async () => {
+      const current = await this.db.projects.get(id);
+      if (!current || (current.writeToken ?? "legacy") !== token) return false;
+      // Never rewrite the guide, brand or assets just to acknowledge a download.
+      await this.db.projects.update(id, {
+        "metadata.lastBackupAt": timestamp,
+        "metadata.lastExportAt": timestamp,
+      });
+      return true;
+    });
   }
 
   async delete(projectId: ProjectId): Promise<void> {

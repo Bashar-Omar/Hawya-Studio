@@ -40,6 +40,8 @@ async function generateMinimalGuideAndOpenEditor(page: Page): Promise<void> {
   await expect(
     page.getByRole("heading", {
       name: "Brand guide",
+      exact: true,
+      level: 1,
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Edit page" }).click();

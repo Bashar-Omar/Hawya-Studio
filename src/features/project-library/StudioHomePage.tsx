@@ -1,3 +1,4 @@
+import { filterProjects, type LibraryFilter } from "./search";
 import { Archive, Copy, FileUp, Search, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -91,12 +92,13 @@ function ProjectCard({
     setBusy("export");
     setError(null);
     try {
-      const result = await runtime.exportProjectBackup.execute(item.id);
+      const result = await runtime.exportProjectBackup.execute(item.id, (bytes) => {
+        runtime.projectFiles.download(bytes, projectArchiveFilename(item.metadata.name));
+      });
       if (!result.ok) {
         setError(result.error.message);
         return;
       }
-      runtime.projectFiles.download(result.value, projectArchiveFilename(item.metadata.name));
       announce(t("studio.project.exported"));
       await onChanged();
     } catch (cause) {
@@ -130,11 +132,21 @@ function ProjectCard({
     <article className="project-card">
       <button className="project-card__open" type="button" onClick={openProject}>
         <div className="project-card__thumb" aria-hidden="true">
-          <b>{Array.from(item.metadata.name)[0]}</b>
+          {item.palette.length ? (
+            <div className="library-palette">
+              {Array.from(new Set(item.palette)).map((color) => (
+                <i key={color} style={{ backgroundColor: color }} />
+              ))}
+            </div>
+          ) : (
+            <b>{Array.from(item.metadata.name)[0]}</b>
+          )}
         </div>
         <div className="project-card__copy">
           <div className="project-card__title-row">
-            <h2>{item.metadata.name}</h2>
+            <h2 dir="auto" title={item.metadata.name}>
+              {item.metadata.name}
+            </h2>
             <span className={`status-chip ${item.setupDraft ? "status-chip--warning" : ""}`}>
               {item.setupDraft
                 ? t("studio.project.setupInProgress")
@@ -323,7 +335,10 @@ export function StudioHomePage() {
     void refreshStorage();
   }, [refresh, refreshStorage]);
 
+  const [importing, setImporting] = useState(false);
   const importArchive = async (file: File) => {
+    if (importing) return;
+    setImporting(true);
     setError(null);
     try {
       const bytes = await runtime.projectFiles.read(file);
@@ -339,6 +354,7 @@ export function StudioHomePage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("common.unknownError"));
     } finally {
+      setImporting(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -352,10 +368,8 @@ export function StudioHomePage() {
   };
 
   const [query, setQuery] = useState("");
-  const term = query.trim().toLocaleLowerCase();
-  const matches = items.filter(({ metadata }) =>
-    [metadata.name, metadata.clientName].some((value) => value?.toLocaleLowerCase().includes(term)),
-  );
+  const [filter, setFilter] = useState<LibraryFilter>("all");
+  const matches = filterProjects(items, query, filter);
 
   return (
     <AppShell title={t("studio.title")} subtitle={t("studio.subtitle")}>
@@ -370,14 +384,19 @@ export function StudioHomePage() {
               <Plus aria-hidden="true" size={16} />
               {t("studio.projects.create")}
             </Button>
-            <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
+            <Button
+              variant="secondary"
+              disabled={importing}
+              onClick={() => fileInputRef.current?.click()}
+            >
               <FileUp aria-hidden="true" size={16} />
-              {t("studio.projects.open")}
+              {importing ? t("common.loading") : t("studio.projects.open")}
             </Button>
             <input
               ref={fileInputRef}
               className="sr-only"
               type="file"
+              disabled={importing}
               accept=".hawya,application/zip"
               aria-label={t("studio.projects.open")}
               onChange={(event) => {
@@ -418,17 +437,47 @@ export function StudioHomePage() {
           </section>
         ) : (
           <>
-            <label className="library-search">
-              <Search size={17} />
-              <input
-                type="search"
-                aria-label={t("studio.search")}
-                placeholder={t("studio.search")}
-                value={query}
-                onChange={(e) => setQuery(e.currentTarget.value)}
-              />
-            </label>
-            {!matches.length && <p role="status">{t("studio.noMatches")}</p>}
+            <div className="library-tools">
+              <label className="library-search">
+                <Search size={17} />
+                <input
+                  type="search"
+                  dir="auto"
+                  aria-label={t("studio.search")}
+                  placeholder={t("studio.search")}
+                  value={query}
+                  onChange={(e) => setQuery(e.currentTarget.value)}
+                />
+              </label>
+              <fieldset className="library-filters">
+                <legend className="sr-only">{t("studio.filter")}</legend>
+                {(["all", "draft", "backup"] as const).map((key) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                  >
+                    {t(`studio.filter.${key}`)}
+                  </button>
+                ))}
+              </fieldset>
+            </div>
+            {!matches.length && (
+              <div className="library-reset">
+                <span role="status">{t("studio.noMatches")}</span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                  }}
+                >
+                  {t("studio.clear")}
+                </Button>
+              </div>
+            )}
             <section className="project-grid" aria-label={t("studio.projects.title")}>
               {matches.map((item) => (
                 <ProjectCard key={item.id} item={item} onChanged={refresh} />

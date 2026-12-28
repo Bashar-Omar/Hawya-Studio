@@ -20,6 +20,9 @@ export const HAWYA_DATABASE_VERSION = 1;
 export interface ProjectRow {
   id: ProjectId;
   schemaVersion: number;
+  // Local projections. Older rows acquire these fields on their next save.
+  writeToken?: string;
+  palette?: string[];
   name: string;
   updatedAt: string;
   lastOpenedAt?: string;

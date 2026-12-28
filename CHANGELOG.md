@@ -7,7 +7,19 @@ project format, but schema changes remain explicitly versioned and migrated.
 
 ## [Unreleased]
 
-No unreleased changes are recorded after `v0.1.0`.
+### Added
+
+- Interactive swatch book with an editable bilingual sample, local fonts and a live contrast comparison.
+- Guide layouts for logos, color roles, print review, type specimens and delivery. The presentation view supports touch and RTL keyboard navigation.
+- Project palettes, draft and backup filters, and search that handles Arabic diacritics and elongation.
+- [Arabic overview](README.ar.md), [engineering tour](docs/ENGINEERING.md) and [16-page example](docs/showcase/madar.pdf).
+
+### Fixed
+
+- Backup tracking checks for concurrent writes and only updates metadata on the original revision.
+- Oversized project files are rejected before the browser allocates the archive buffer.
+- Offline cache versions include file contents. Sharing artwork stays outside the app shell.
+- Updated the package manager, Zod and DOMPurify pins and aligned CI with the lockfile.
 
 ## [0.1.0] - 2026-09-25
 
