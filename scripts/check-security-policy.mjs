@@ -41,14 +41,8 @@ for (const directive of requiredHeaderDirectives) {
 if (/\*|unsafe-eval/.test(cspHeader)) {
   throw new Error("Production CSP must not contain wildcard sources or unsafe-eval.");
 }
-// Production release window. Restrict the Git integration to main.
-const deployment = vercel.git?.deploymentEnabled;
-if (
-  deployment?.["**"] !== false ||
-  deployment.main !== true ||
-  Object.keys(deployment).length !== 2
-) {
-  throw new Error("Only the production branch may deploy during release.");
+if (vercel.git?.deploymentEnabled !== false) {
+  throw new Error("Vercel Git deployments must remain disabled during staged QA.");
 }
 
 const spaRewrite = vercel.rewrites?.find(
