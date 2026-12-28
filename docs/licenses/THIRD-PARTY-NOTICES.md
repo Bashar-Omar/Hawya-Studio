@@ -14,10 +14,10 @@ release candidate.
 | `react-dom` | 19.3.0 | MIT |
 | `dexie` | 4.4.6 | Apache-2.0 |
 | `fflate` | 0.8.3 | MIT |
-| `zod` | 4.6.5 | MIT |
+| `zod` | 4.6.7 | MIT |
 | `@cantoo/fontkit` | 2.0.12 | MIT |
 | `colorjs.io` | 0.7.1 | MIT |
-| `dompurify` | 3.4.15 | MPL-2.0 OR Apache-2.0 |
+| `dompurify` | 3.5.2 | MPL-2.0 OR Apache-2.0 |
 | `immer` | 11.1.18 | MIT |
 | `react-moveable` | 0.56.0 | MIT |
 

@@ -4,10 +4,10 @@
   "private": true,
   "description": "Free, open-source, local-first brand system production studio.",
   "type": "module",
-  "packageManager": "pnpm@12.4.2",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=24 <25",
-    "pnpm": ">=12.4.2 <13"
+    "pnpm": ">=12.31.0 <13"
   },
   "scripts": {
     "dev": "pnpm generate:app-icons && vite",
@@ -45,10 +45,10 @@
     "react-dom": "19.3.0",
     "dexie": "4.4.6",
     "fflate": "0.8.3",
-    "zod": "4.6.5",
+    "zod": "4.6.7",
     "@cantoo/fontkit": "2.0.12",
     "colorjs.io": "0.7.1",
-    "dompurify": "3.4.15",
+    "dompurify": "3.5.2",
     "immer": "11.1.18",
     "react-moveable": "0.56.0"
   },

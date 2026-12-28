@@ -5,14 +5,14 @@ Thank you for helping build Hawya Studio. The project is intentionally free, loc
 ## Prerequisites
 
 - Node.js 24 LTS
-- pnpm 12.4.2
+- pnpm 12.31.0
 - Git
 
 Enable the repository-pinned package manager:
 
 ```bash
 corepack enable
-corepack prepare pnpm@12.4.2 --activate
+corepack prepare pnpm@12.31.0 --activate
 ```
 
 ## Setup

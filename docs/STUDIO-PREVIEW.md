@@ -28,7 +28,7 @@ Saved templates keep their original IDs. Switch a single page with the page temp
 
 ## Reproduction
 
-Use Node 24 and pnpm 12.4.2. Install the pinned dependencies and a Playwright Chromium binary, then run the following from the source directory.
+Use Node 24 and pnpm 12.31.0. Install the pinned dependencies and a Playwright Chromium binary, then run the following from the source directory.
 
 ```sh
 pnpm install --frozen-lockfile

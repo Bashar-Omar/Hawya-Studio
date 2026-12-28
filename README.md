@@ -35,13 +35,13 @@ The TypeScript 7 baseline is intentionally paired with Biome because the current
 ## Requirements
 
 - Node.js `24.x`
-- pnpm `12.4.2`
+- pnpm `12.31.0`
 
 With Corepack:
 
 ```bash
 corepack enable
-corepack prepare pnpm@12.4.2 --activate
+corepack prepare pnpm@12.31.0 --activate
 ```
 
 ## Development

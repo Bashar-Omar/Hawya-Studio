@@ -38,7 +38,7 @@ Reference: https://vercel.com/docs/frameworks/frontend/vite
 
 ## GitHub Actions runtime bootstrap
 
-CI uses `pnpm/setup@v2.1.0` with the repository-pinned pnpm `12.4.2` and Node.js `24.21.0`. pnpm 12 ships a standalone executable, and `pnpm/setup` can install both pnpm and the requested Node runtime without Corepack or a global npm install. The workflow still runs `pnpm install --frozen-lockfile` explicitly so lockfile reproducibility remains visible in the quality gate.
+CI uses `pnpm/setup@v2.1.0` with the repository-pinned pnpm `12.31.0` and Node.js `24.21.0`. pnpm 12 ships a standalone executable, and `pnpm/setup` can install both pnpm and the requested Node runtime without Corepack or a global npm install. The workflow still runs `pnpm install --frozen-lockfile` explicitly so lockfile reproducibility remains visible in the quality gate.
 
 References:
 

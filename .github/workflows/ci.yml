@@ -25,7 +25,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2.1.0
         with:
-          version: 12.4.2
+          version: 12.31.0
           runtime: node@24.21.0
           cache: true
           install: false
@@ -55,7 +55,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2.1.0
         with:
-          version: 12.4.2
+          version: 12.31.0
           runtime: node@24.21.0
           cache: true
           install: false
@@ -88,7 +88,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2.1.0
         with:
-          version: 12.4.2
+          version: 12.31.0
           runtime: node@24.21.0
           cache: true
           install: false
@@ -120,7 +120,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2.1.0
         with:
-          version: 12.4.2
+          version: 12.31.0
           runtime: node@24.21.0
           cache: true
           install: false
@@ -148,7 +148,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2.1.0
         with:
-          version: 12.4.2
+          version: 12.31.0
           runtime: node@24.21.0
           cache: true
           install: false
@@ -181,7 +181,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2.1.0
         with:
-          version: 12.4.2
+          version: 12.31.0
           runtime: node@24.21.0
           cache: true
           install: false
@@ -232,7 +232,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2.1.0
         with:
-          version: 12.4.2
+          version: 12.31.0
           runtime: node@24.21.0
           cache: true
           install: false
