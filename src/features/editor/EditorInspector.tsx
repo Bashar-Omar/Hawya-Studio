@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { layerLabel } from "./layer-labels";
+import { useEffect, useRef, useState } from "react";
 
 import type { NormalizedRect } from "@/domain/common/primitives";
 import type { LayerTransform, RenderedSceneLayer } from "@/editor/model/editor-types";
@@ -13,7 +14,12 @@ interface NumericFieldProps {
 function NumericField({ label, value, onCommit }: NumericFieldProps) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
+  const cancelled = useRef(false);
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     const parsed = Number(draft);
     if (Number.isFinite(parsed)) onCommit(parsed);
     else setDraft(String(value));
@@ -30,6 +36,7 @@ function NumericField({ label, value, onCommit }: NumericFieldProps) {
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
           if (event.key === "Escape") {
+            cancelled.current = true;
             setDraft(String(value));
             event.currentTarget.blur();
           }
@@ -46,7 +53,7 @@ interface EditorInspectorProps {
 }
 
 export function EditorInspector({ layer, onTransform, onImagePresentation }: EditorInspectorProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <section className="editor-panel editor-inspector" aria-label={t("editor.inspector")}>
       <header className="editor-panel__header">
@@ -60,10 +67,8 @@ export function EditorInspector({ layer, onTransform, onImagePresentation }: Edi
       ) : (
         <>
           <div className="editor-inspector__identity">
-            <strong>{layer.name}</strong>
-            <small>
-              {layer.type} · {layer.source}
-            </small>
+            <strong>{layerLabel(layer, locale).name}</strong>
+            <small>{layerLabel(layer, locale).description}</small>
           </div>
           <div className="editor-inspector__grid">
             <NumericField

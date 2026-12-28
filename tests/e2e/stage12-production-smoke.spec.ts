@@ -67,9 +67,7 @@ test("Stage 12 anonymous production journey works online and offline", async ({ 
   }
 
   await page.getByRole("button", { name: "Finish setup" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
 
   await page.getByRole("button", { name: "Open Brand System" }).click();
   await expect(page.getByText("Brand System", { exact: true })).toBeVisible();

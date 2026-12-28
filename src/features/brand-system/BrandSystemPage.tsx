@@ -131,6 +131,30 @@ export default function BrandSystemPage({ projectId }: { projectId: ProjectId })
               type="button"
               role="tab"
               aria-selected={tab === id}
+              tabIndex={tab === id ? 0 : -1}
+              onKeyDown={(event) => {
+                const direction = document.dir === "rtl" ? -1 : 1;
+                const move =
+                  event.key === "ArrowRight"
+                    ? direction
+                    : event.key === "ArrowLeft"
+                      ? -direction
+                      : 0;
+                if (!move && event.key !== "Home" && event.key !== "End") return;
+                event.preventDefault();
+                const i = tabs.findIndex((item) => item.id === tab);
+                const target =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? tabs.length - 1
+                      : (i + move + tabs.length) % tabs.length;
+                const next = tabs[target];
+                if (next) {
+                  setTab(next.id);
+                  event.currentTarget.parentElement?.querySelectorAll("button")[target]?.focus();
+                }
+              }}
               onClick={() => setTab(id)}
             >
               <Icon aria-hidden="true" size={17} />

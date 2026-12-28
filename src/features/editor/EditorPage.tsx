@@ -1,5 +1,5 @@
 import { ArrowLeft, CircleAlert, Save, SlidersHorizontal } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { EditorSession } from "@/application/editor/editor-session";
 import { inferGuideLocaleMode } from "@/application/queries/guide-studio-query";
@@ -20,7 +20,7 @@ import {
 } from "@/editor/geometry/geometry";
 import { editorAssetHydrationPlan } from "@/editor/model/editor-asset-hydration";
 import { layerFocusTargetAfterDeletion } from "@/editor/model/editor-focus";
-import { resolveRenderedScene } from "@/editor/scene/scene-resolver";
+import { resolveExportScene } from "@/domain/export/export-scene";
 import {
   parseEditorClipboardJson,
   type EditorClipboardPayload,
@@ -69,7 +69,7 @@ export default function EditorPage({
 }) {
   const runtime = useStudioRuntime();
   const { navigate } = useRouter();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const announce = useAnnounce();
   const [session, setSession] = useState<EditorSession | null>(null);
   const [snapshot, setSnapshot] = useState<ProjectSnapshot | null>(null);
@@ -102,6 +102,9 @@ export default function EditorPage({
       .open(projectId, pageId)
       .then((opened) => {
         if (!active) return;
+        void runtime.loadProjectFonts.execute(projectId).catch(() => {
+          if (active) setError(t("common.unknownError"));
+        });
         setSession(opened);
         setSnapshot(opened.projectSnapshot());
         setError(null);
@@ -117,9 +120,25 @@ export default function EditorPage({
 
   const page = session?.page();
   const localeMode = snapshot ? inferGuideLocaleMode(snapshot) : "en";
-  const scene = useMemo(
-    () => (snapshot && page ? resolveRenderedScene(snapshot, page, localeMode) : undefined),
+  const presentation = useMemo(
+    () => (snapshot && page ? resolveExportScene(snapshot, page, localeMode) : undefined),
     [localeMode, page, snapshot],
+  );
+  const scene = presentation?.rendered;
+  const textStyles = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(presentation?.textStyles ?? {}).map(([key, style]) => {
+          const font = snapshot?.project.brand.typography.fonts.find(
+            (item) => item.id === style.fontRefId,
+          );
+          return [
+            key,
+            font ? { ...style, fontFamily: runtime.fontRegistry.familyName(font) } : style,
+          ];
+        }),
+      ),
+    [presentation, snapshot, runtime],
   );
   const layerMap = useMemo(
     () => new Map(scene?.layers.map((layer) => [layer.id, layer] as const) ?? []),
@@ -351,19 +370,35 @@ export default function EditorPage({
     });
   }, [centerPoint, placeableAsset, run, setSelectionState]);
 
+  const canvasColumn = useRef<HTMLDivElement>(null);
+  const [mobilePanel, setMobilePanel] = useState<"layers" | "properties" | null>(null);
+  const width = page?.canvas.width;
+  const height = page?.canvas.height;
+  const unit = page?.canvas.unit;
   const fitPage = useCallback(() => {
-    if (!page) return;
-    const scale = documentUnitScale(page.canvas.unit);
-    const availableWidth = Math.max(360, window.innerWidth - 500);
-    const availableHeight = Math.max(280, window.innerHeight - 210);
+    const column = canvasColumn.current;
+    if (!column || !width || !height || !unit) return;
+    const scale = documentUnitScale(unit);
+    const w = column.clientWidth;
+    const h = column.clientHeight;
+    const margin = w < 560 ? 14 : 36;
     const zoom = clampZoom(
-      Math.min(
-        availableWidth / (page.canvas.width * scale),
-        availableHeight / (page.canvas.height * scale),
-      ) * 0.9,
+      Math.min((w - margin * 2) / (width * scale), (h - margin * 2) / (height * scale)),
     );
-    setViewport({ zoom, panX: 36, panY: 36 });
-  }, [page]);
+    setViewport({
+      zoom,
+      panX: (w - width * scale * zoom) / 2,
+      panY: (h - height * scale * zoom) / 2,
+    });
+  }, [width, height, unit]);
+  useLayoutEffect(() => {
+    const node = canvasColumn.current;
+    if (!node) return;
+    fitPage();
+    const observer = new ResizeObserver(fitPage);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [fitPage]);
 
   const duplicate = useCallback(() => {
     if (!selection.length) return;
@@ -621,7 +656,7 @@ export default function EditorPage({
               <p className="panel-kicker">
                 {t("editor.title")} · {page.canvas.width} × {page.canvas.height} {page.canvas.unit}
               </p>
-              <h1>{page.name.en ?? page.name.ar ?? "Guide page"}</h1>
+              <h1>{page.name[locale] ?? page.name.en ?? page.name.ar ?? "Guide page"}</h1>
             </div>
           </div>
           <div className="editor-topbar__status">
@@ -673,7 +708,23 @@ export default function EditorPage({
           onShortcuts={() => setShortcutsOpen(true)}
         />
 
-        <div className="editor-workspace">
+        <div className="mobile-editor-controls">
+          <Button
+            variant="ghost"
+            aria-pressed={mobilePanel === "layers"}
+            onClick={() => setMobilePanel(mobilePanel === "layers" ? null : "layers")}
+          >
+            {t("editor.layers")}
+          </Button>
+          <Button
+            variant="ghost"
+            aria-pressed={mobilePanel === "properties"}
+            onClick={() => setMobilePanel(mobilePanel === "properties" ? null : "properties")}
+          >
+            {t("editor.inspector")}
+          </Button>
+        </div>
+        <div className="editor-workspace" data-panel={mobilePanel}>
           <EditorLayerTree
             layers={scene.layers}
             selectedIds={selection}
@@ -692,7 +743,7 @@ export default function EditorPage({
             onFocusSettled={() => setLayerFocusId(undefined)}
           />
 
-          <main className="editor-canvas-column">
+          <div ref={canvasColumn} className="editor-canvas-column">
             {storageFailure ? (
               <EditorStorageRecovery
                 failure={storageFailure}
@@ -708,6 +759,7 @@ export default function EditorPage({
               </p>
             ) : null}
             <EditorCanvas
+              textStyles={textStyles}
               scene={scene}
               unit={page.canvas.unit}
               viewport={viewport}
@@ -738,7 +790,7 @@ export default function EditorPage({
               }}
               onCommitText={(id, text) => void run((active) => active.updateText(id, text))}
             />
-          </main>
+          </div>
 
           <EditorInspector
             {...(primaryLayer

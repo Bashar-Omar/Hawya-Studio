@@ -6,6 +6,10 @@ Hawya Studio is a free, open-source, local-first Brand System Production Studio 
 
 > Current status: **v0.1.0 released**. Stage 12 is formally closed. The public release is tagged at `82da1460a31300be4e43385b8c6348a0b8201575`, and the production app is available at [hawya-studio.vercel.app](https://hawya-studio.vercel.app).
 
+## Explore the studio
+
+[Try the local walkthrough](docs/STUDIO-PREVIEW.md) to build a sample identity, customize a guide and restore a project. Start with the interactive swatch book or bring your own logo and typefaces. Use Present guide to review the pages with a client. The new layouts include contrast comparisons, print verification status, type specimens and a handoff summary.
+
 ## Non-negotiable guarantees
 
 - Free core product and public source code.

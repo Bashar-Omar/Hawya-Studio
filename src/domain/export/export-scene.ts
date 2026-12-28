@@ -43,6 +43,7 @@ function tokenByRole(
   }
   if (layer.name === "brand.name" || layer.name === "page.title") {
     return (
+      styles.find((style) => style.role === (layer.name === "brand.name" ? "display" : "h1")) ??
       styles.find((style) => style.role === "display") ??
       styles.find((style) => style.role === "h1") ??
       fallback
@@ -58,24 +59,64 @@ function tokenByRole(
   return fallback;
 }
 
+function fitSpecimen(lines: string[], desired: number, width: number, height: number) {
+  let max = 1;
+  for (const line of lines) {
+    let units = 0;
+    for (const c of line)
+      units += /[il .,:|]/.test(c)
+        ? 0.33
+        : /[MW@%]/.test(c)
+          ? 0.98
+          : /[A-Z0-9]/.test(c)
+            ? 0.73
+            : /[\u2e80-\u9fff]/.test(c)
+              ? 1
+              : 0.61;
+    max = Math.max(max, units);
+  }
+  // Reserve the first line’s ascender and last line’s descender for tall Arabic fonts.
+  return Math.max(1, Math.min(desired, width / max, height / (1.29 * lines.length + 0.48)));
+}
+
 function resolveStyle(snapshot: ProjectSnapshot, layer: RenderedTextLayer): ExportTextStyle {
   const token = tokenByRole(snapshot, layer);
-  const font = token
-    ? snapshot.project.brand.typography.fonts.find((candidate) => candidate.id === token.fontRefId)
-    : undefined;
+  const layout = layer.typesetting;
+  const fontId = layout?.fontId ?? token?.fontRefId;
+  const font = snapshot.project.brand.typography.fonts.find((f) => f.id === fontId);
   const color = token?.colorTokenId
     ? snapshot.project.brand.colors.tokens.find((candidate) => candidate.id === token.colorTokenId)
         ?.srgbHex
     : undefined;
+  const title = layer.name === "brand.name" || layer.name === "page.title";
+  const lines = layer.text.split("\n");
+  const longest = Math.max(1, ...lines.map((line) => Array.from(line).length));
+  const defaultSize =
+    layer.name === "brand.name" ? 96 : title ? 55 : layer.source === "template" ? 26 : 32;
+  const fitted = Math.min(
+    defaultSize,
+    layer.transform.width / (longest * 0.62),
+    layer.transform.height / (lines.length * 1.25),
+  );
+  const size = layout
+    ? fitSpecimen(lines, layout.size, layer.transform.width, layer.transform.height)
+    : token && (layer.source === "extra" || token.fontSize <= fitted)
+      ? token.fontSize
+      : Math.max(10, Math.floor(fitted));
   return {
     ...(token ? { tokenId: token.id, fontRefId: token.fontRefId } : {}),
+    ...(font ? { fontRefId: font.id } : {}),
     fontFamily: font?.familyName ?? "sans-serif",
-    fontSize: token?.fontSize ?? 16,
-    lineHeight: token?.lineHeight ?? Math.max(20, (token?.fontSize ?? 16) * 1.35),
-    letterSpacing: token?.letterSpacing ?? 0,
-    fontWeight: token?.fontWeight ?? font?.weight ?? 400,
+    fontSize: size,
+    lineHeight: layout
+      ? size * 1.29
+      : token
+        ? (token.lineHeight * size) / token.fontSize
+        : size * 1.22,
+    letterSpacing: layout ? 0 : (token?.letterSpacing ?? 0),
+    fontWeight: layout?.weight ?? token?.fontWeight ?? font?.weight ?? (title ? 700 : 400),
     fontStyle: font?.style ?? "normal",
-    fill: color ?? layer.fill,
+    fill: layout ? layer.fill : (color ?? layer.fill),
     ...(token?.features ? { features: token.features } : {}),
   };
 }

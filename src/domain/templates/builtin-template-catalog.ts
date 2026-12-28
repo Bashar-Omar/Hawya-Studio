@@ -9,7 +9,7 @@ import {
 } from "@/domain/templates/template-definition";
 
 const PAGE_SLOT_ROLES: Readonly<Partial<Record<SemanticPageType, readonly string[]>>> = {
-  cover: ["brand.name", "brand.descriptor"],
+  cover: ["brand.name", "brand.descriptor", "brand.logo.primary", "brand.colors.palette"],
   "brand-overview": ["page.title", "brand.story", "brand.values"],
   "logo-system-intro": ["page.title", "brand.logo.primary", "brand.logo.variants"],
   "primary-logo": ["page.title", "brand.logo.primary", "page.introduction"],
@@ -85,6 +85,21 @@ function slotRects(
   pageType: SemanticPageType,
   modes: readonly TemplateLocaleMode[],
 ): Array<TemplateSlot["rect"]> {
+  if (pageType === "cover" && count === 4) {
+    const logoOnLeft = family === "editorial";
+    const x = logoOnLeft ? 41 : 8;
+    return [
+      { x, y: family === "grid" ? 14 : 27, width: 51, height: 26 },
+      { x, y: family === "grid" ? 42 : 55, width: 51, height: 19 },
+      { x: logoOnLeft ? 7 : 66, y: family === "grid" ? 10 : 23, width: 26, height: 46 },
+      {
+        x: family === "grid" ? 0 : 8,
+        y: family === "grid" ? 72 : 85,
+        width: family === "grid" ? 100 : 84,
+        height: family === "grid" ? 28 : 7,
+      },
+    ];
+  }
   if (pageType === "production-checklist" && modes.includes("bilingual") && count === 3) {
     return bilingualProductionChecklistRects(family);
   }
@@ -117,12 +132,13 @@ function makeTemplate(
   variantId: string,
   modes: readonly TemplateLocaleMode[],
   bilingualArrangement?: BilingualArrangement,
+  legacy = false,
 ): PageTemplate {
-  const roles = PAGE_SLOT_ROLES[pageType];
+  const roles = legacy ? ["brand.name", "brand.descriptor"] : PAGE_SLOT_ROLES[pageType];
   if (!roles) throw new Error(`No built-in slot recipe for ${pageType}`);
   const rects = slotRects(familyId, roles.length, pageType, modes);
   return pageTemplateSchema.parse({
-    id: `${familyId}.${pageType}.${variantId}`,
+    id: `${familyId}.${pageType}.${variantId}${pageType === "cover" && !legacy ? "-identity" : ""}`,
     version: 1,
     familyId,
     variantId,
@@ -134,7 +150,7 @@ function makeTemplate(
       id: `${variantId}-${index + 1}`,
       role,
       contentKinds: [kindForRole(role)],
-      required: REQUIRED_ROLES.has(role),
+      required: pageType === "cover" ? role === "brand.name" : REQUIRED_ROLES.has(role),
       rect: rects[index],
     })),
     ...(bilingualArrangement ? { bilingualArrangement } : {}),
@@ -168,3 +184,17 @@ for (const entry of PAGE_CATALOG) {
 
 export const BUILTIN_TEMPLATES: readonly PageTemplate[] = templates;
 export const BUILTIN_TEMPLATE_PACK = { id: "builtin-core", version: 1 } as const;
+
+// A saved v0.1 cover must retain its original geometry and two slot IDs.
+export const LEGACY_COVERS = templates
+  .filter((t) => t.supportedPageTypes.includes("cover"))
+  .map((t) =>
+    makeTemplate(
+      "cover",
+      t.familyId,
+      t.variantId,
+      t.supportedLocaleModes,
+      t.bilingualArrangement,
+      true,
+    ),
+  );

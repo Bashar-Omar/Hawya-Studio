@@ -61,10 +61,15 @@ export function resolveContentBinding(
       return brand.identity.descriptor
         ? { kind: "localized-text", value: brand.identity.descriptor }
         : undefined;
-    case "brand.identity.story":
-      return brand.identity.story
-        ? { kind: "localized-text", value: brand.identity.story }
-        : undefined;
+    case "brand.identity.story": {
+      const identity = brand.identity;
+      const text =
+        identity.story ??
+        (page.semanticType === "brand-overview"
+          ? (identity.mission ?? identity.descriptor ?? identity.brandName)
+          : undefined);
+      return text ? { kind: "localized-text", value: text } : undefined;
+    }
     case "brand.identity.values[]":
       return brand.identity.values.length
         ? {

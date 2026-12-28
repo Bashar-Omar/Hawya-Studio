@@ -7,6 +7,7 @@ import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers/AppProviders";
 import { registerHawyaServiceWorker } from "@/infrastructure/pwa/register-service-worker";
 import "@/styles/globals.css";
+import "@/styles/workspace.css";
 
 const rootElement = document.getElementById("root");
 

@@ -33,7 +33,7 @@ async function finishProject(page: Page): Promise<void> {
     page.locator("article.asset-card").filter({ hasText: "mockup-artwork" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Guide shell" }).click();
+  await page.getByRole("button", { name: "Back to guide" }).click();
   const mockupsLink = page.getByRole("button", { name: "Mockups" });
   await expect(mockupsLink).toBeVisible();
   await mockupsLink.click();

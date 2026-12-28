@@ -74,13 +74,13 @@ async function createExportReadyProject(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Add text style" }).click();
   await expect(page.locator(".type-style-card")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Guide shell" }).click();
+  await page.getByRole("button", { name: "Back to guide" }).click();
   await page.getByLabel("Profile").selectOption("minimal");
   await page.getByLabel("Document locale mode").selectOption("bilingual");
   await page.getByRole("button", { name: "Generate guide" }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Your brand guide is generated from reusable semantic content.",
+      name: "Brand guide",
     }),
   ).toBeVisible();
 

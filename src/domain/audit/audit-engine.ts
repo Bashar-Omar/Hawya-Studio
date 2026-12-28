@@ -353,7 +353,9 @@ export function buildAuditReport(
     for (const candidate of page.localOverrides) {
       const targetId = localOverrideTarget(candidate);
       if (!targetId) continue;
-      if (!validTemplateTargets.has(targetId)) {
+      const detail =
+        template?.id.endsWith(".folio") && /^template:folio:[a-z0-9._-]+$/i.test(targetId);
+      if (!validTemplateTargets.has(targetId) && !detail) {
         issues.push(
           issue(
             "invalid-local-override",

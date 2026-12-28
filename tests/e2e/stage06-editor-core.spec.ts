@@ -31,9 +31,7 @@ async function createProject(page: Page, contentLocale: "en" | "ar"): Promise<vo
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: "Guide" })).toBeVisible();
   await page.getByRole("button", { name: "Finish setup" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
 }
 
 async function generateMinimalGuideAndOpenEditor(page: Page): Promise<void> {
@@ -41,7 +39,7 @@ async function generateMinimalGuideAndOpenEditor(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Generate guide" }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Your brand guide is generated from reusable semantic content.",
+      name: "Brand guide",
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Edit page" }).click();
@@ -85,7 +83,7 @@ test("EN editor transforms one command, undo/redo persists after reload, and dra
   await expect(canvasRegion).toHaveAccessibleDescription(/layers; .* visible/);
 
   await page.getByRole("button", { name: "Add rectangle (R)" }).click();
-  const shape = page.locator(".editor-scene-layer--shape").last();
+  const shape = page.locator('.editor-scene-layer--shape[data-source="extra"]').last();
   await expect(shape).toBeVisible();
   const originalLeft = await documentLeft(shape);
 
@@ -99,7 +97,7 @@ test("EN editor transforms one command, undo/redo persists after reload, and dra
   await expectLeftNear(shape, movedLeft);
 
   await page.reload();
-  const reloadedShape = page.locator(".editor-scene-layer--shape").last();
+  const reloadedShape = page.locator('.editor-scene-layer--shape[data-source="extra"]').last();
   await expect(reloadedShape).toBeVisible();
   await expectLeftNear(reloadedShape, movedLeft);
 

@@ -1,3 +1,5 @@
+import { addTypeface } from "./add-typeface";
+import { SetupFile } from "./SetupFile";
 import {
   Check,
   ChevronLeft,
@@ -60,7 +62,7 @@ function WizardProgress({ draft }: { draft: ProjectSetupDraft | undefined }) {
   return (
     <ol className="wizard-progress" aria-label={t("wizard.progress")}>
       {SETUP_STEPS.map((step, index) => {
-        const status = draft?.steps[step] ?? (step === "basic" ? "pending" : "pending");
+        const status = draft?.steps[step] ?? "pending";
         const active = current === step;
         const Icon = status === "completed" ? Check : stepIcons[step];
         return (
@@ -256,7 +258,7 @@ function WizardFrame({
         <aside className="wizard-sidebar">
           <WizardProgress draft={draft} />
         </aside>
-        <section className="wizard-card">
+        <section className="wizard-card" key={draft?.currentStep ?? "basic"}>
           <header className="wizard-card__header">
             <h1>{title}</h1>
             <p>{body}</p>
@@ -275,6 +277,7 @@ function ExistingProjectWizard({ projectId }: { projectId: ProjectId }) {
   const announce = useAnnounce();
   const [draft, setDraft] = useState<ProjectSetupDraft | null>(null);
   const [projectName, setProjectName] = useState("");
+  const [files, setFiles] = useState({ logo: "", typography: "" });
   const [primaryHex, setPrimaryHex] = useState("");
   const [descriptor, setDescriptor] = useState("");
   const [mission, setMission] = useState("");
@@ -294,6 +297,12 @@ function ExistingProjectWizard({ projectId }: { projectId: ProjectId }) {
         return;
       }
       setDraft(state.draft);
+      const brand = state.snapshot.project.brand;
+      const logo = brand.logos.variants.find((v) => v.id === brand.logos.primaryLogoId);
+      setFiles({
+        logo: state.snapshot.assets.find((a) => a.id === logo?.assetId)?.name ?? "",
+        typography: brand.typography.fonts[0]?.familyName ?? "",
+      });
       setProjectName(state.snapshot.project.metadata.name);
       setPrimaryHex(
         state.snapshot.project.brand.colors.tokens.find((token) => token.role === "primary")
@@ -366,35 +375,48 @@ function ExistingProjectWizard({ projectId }: { projectId: ProjectId }) {
     </WizardFrame>
   );
 
-  if (current === "logo") {
+  if (current === "logo" || current === "typography") {
+    const logo = current === "logo";
+    const save = async (file?: File) => {
+      if (!file && !files[current]) return runtime.setupWizard.skip(projectId, current);
+      if (file) {
+        if (logo) {
+          const source = await runtime.assetFiles.read(file, "logo");
+          const { asset, snapshot } = await runtime.importAsset.execute(projectId, source);
+          const primary = snapshot.project.brand.logos.primaryLogoId;
+          const variant = {
+            name: { [snapshot.project.settings.defaultContentLocale]: asset.name },
+            role: "primary" as const,
+            assetId: asset.id,
+          };
+          if (primary) await runtime.logoVariants.update(projectId, primary, variant);
+          else await runtime.logoVariants.add(projectId, variant);
+          setFiles((prev) => ({ ...prev, logo: asset.name }));
+        } else {
+          const font = await addTypeface(runtime, projectId, file);
+          setFiles((prev) => ({ ...prev, typography: font.familyName }));
+        }
+      }
+      return logo
+        ? runtime.setupWizard.completeLogo(projectId)
+        : runtime.setupWizard.completeTypography(projectId);
+    };
     return shell(
-      t("wizard.logo.body"),
-      <>
-        <div className="missing-data-card">
-          <Image aria-hidden="true" size={22} />
-          <div>
-            <strong>{t("wizard.missing.title")}</strong>
-            <p>{t("wizard.logo.missing")}</p>
-          </div>
-        </div>
-        <p className="wizard-note">{t("wizard.logo.stageBoundary")}</p>
-        <div className="wizard-actions">
-          <Button variant="secondary" onClick={() => navigate(appRoutes.studio)}>
-            {t("common.saveExit")}
-          </Button>
-          <Button
-            onClick={() => void run(() => runtime.setupWizard.skip(projectId, "logo"))}
-            disabled={busy}
-          >
-            {t("wizard.skipForNow")}
-            <ChevronRight className="directional-icon" aria-hidden="true" size={16} />
-          </Button>
-        </div>
-      </>,
+      t(logo ? "wizard.logo.body" : "wizard.typography.body"),
+      <SetupFile
+        key={current}
+        kind={current}
+        existing={files[current]}
+        busy={busy}
+        onBack={() => void goBack()}
+        onContinue={(file) => void run(() => save(file))}
+      />,
     );
   }
 
   if (current === "colors") {
+    const hex = primaryHex.trim().replace(/^#?/, "#").toUpperCase();
+    const valid = /^#[0-9A-F]{6}$/.test(hex);
     return shell(
       t("wizard.colors.body"),
       <>
@@ -404,19 +426,24 @@ function ExistingProjectWizard({ projectId }: { projectId: ProjectId }) {
             <input
               className="color-well"
               type="color"
-              value={/^#[0-9A-Fa-f]{6}$/.test(primaryHex) ? primaryHex : "#5B4FF7"}
+              value={valid ? hex : "#244BEE"}
               onChange={(event) => setPrimaryHex(event.currentTarget.value.toUpperCase())}
               aria-label={t("wizard.colors.primary")}
             />
             <input
               className="text-input"
               value={primaryHex}
-              placeholder="#5B4FF7"
+              dir="ltr"
+              aria-label={t("wizard.colors.primary")}
+              aria-invalid={!!primaryHex && !valid}
+              placeholder="#244BEE"
               onChange={(event) => setPrimaryHex(event.currentTarget.value)}
               pattern="#[0-9A-Fa-f]{6}"
             />
           </div>
-          <small className="field-help">{t("wizard.colors.helper")}</small>
+          <small className="field-help">
+            {t(primaryHex && !valid ? "wizard.hexError" : "wizard.colors.helper")}
+          </small>
         </label>
         <div className="wizard-actions wizard-actions--split">
           <Button variant="secondary" onClick={() => void goBack()} disabled={busy}>
@@ -432,44 +459,13 @@ function ExistingProjectWizard({ projectId }: { projectId: ProjectId }) {
               {t("wizard.skipForNow")}
             </Button>
             <Button
-              onClick={() =>
-                void run(() => runtime.setupWizard.completeColors(projectId, primaryHex))
-              }
-              disabled={busy || !primaryHex.trim()}
+              onClick={() => void run(() => runtime.setupWizard.completeColors(projectId, hex))}
+              disabled={busy || !valid}
             >
               {t("common.continue")}
               <ChevronRight className="directional-icon" aria-hidden="true" size={16} />
             </Button>
           </div>
-        </div>
-      </>,
-    );
-  }
-
-  if (current === "typography") {
-    return shell(
-      t("wizard.typography.body"),
-      <>
-        <div className="missing-data-card">
-          <Type aria-hidden="true" size={22} />
-          <div>
-            <strong>{t("wizard.missing.title")}</strong>
-            <p>{t("wizard.typography.missing")}</p>
-          </div>
-        </div>
-        <p className="wizard-note">{t("wizard.typography.stageBoundary")}</p>
-        <div className="wizard-actions wizard-actions--split">
-          <Button variant="secondary" onClick={() => void goBack()} disabled={busy}>
-            <ChevronLeft className="directional-icon" aria-hidden="true" size={16} />
-            {t("common.back")}
-          </Button>
-          <Button
-            onClick={() => void run(() => runtime.setupWizard.skip(projectId, "typography"))}
-            disabled={busy}
-          >
-            {t("wizard.skipForNow")}
-            <ChevronRight className="directional-icon" aria-hidden="true" size={16} />
-          </Button>
         </div>
       </>,
     );

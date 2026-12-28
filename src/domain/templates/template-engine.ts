@@ -1,6 +1,6 @@
 import type { ContentBinding } from "@/domain/guide/guide-document";
 import type { SemanticPageType } from "@/domain/guide/page-catalog";
-import { BUILTIN_TEMPLATES } from "@/domain/templates/builtin-template-catalog";
+import { BUILTIN_TEMPLATES, LEGACY_COVERS } from "@/domain/templates/builtin-template-catalog";
 import type {
   PageTemplate,
   TemplateFamilyId,
@@ -43,8 +43,24 @@ export function compatibleTemplates(
   );
 }
 
+// Layout versions have distinct IDs. A saved guide never changes editions on load.
+const folios = new Map(
+  BUILTIN_TEMPLATES.map((t) => {
+    const id = `${t.id}.folio`;
+    return [id, { ...t, id }] as const;
+  }),
+);
+export function layoutOptions(type: SemanticPageType, mode: TemplateLocaleMode) {
+  const original = compatibleTemplates(type, mode);
+  return [...original.map((t) => folios.get(`${t.id}.folio`) ?? t), ...original];
+}
+
 export function templateById(templateId: string): PageTemplate | undefined {
-  return BUILTIN_TEMPLATES.find((template) => template.id === templateId);
+  return (
+    folios.get(templateId) ??
+    BUILTIN_TEMPLATES.find((template) => template.id === templateId) ??
+    LEGACY_COVERS.find((template) => template.id === templateId)
+  );
 }
 
 export function bindTemplate(template: PageTemplate): BoundTemplate {
@@ -62,7 +78,7 @@ export function resolveDefaultTemplate(
   familyId: TemplateFamilyId,
   localeMode: TemplateLocaleMode,
 ): BoundTemplate {
-  const candidates = compatibleTemplates(semanticType, localeMode);
+  const candidates = layoutOptions(semanticType, localeMode);
   const template = candidates.find((candidate) => candidate.familyId === familyId) ?? candidates[0];
   if (!template) {
     throw new Error(`No compatible template for ${semanticType} in ${localeMode}`);

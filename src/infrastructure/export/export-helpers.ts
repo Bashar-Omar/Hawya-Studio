@@ -16,9 +16,9 @@ export function escapeHtml(value: string): string {
 
 export function slugifyFilename(value: string): string {
   const safe = value
-    .normalize("NFKD")
-    .replace(/[^p{Letter}p{Number}._-]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
+    .normalize("NFC")
+    .replace(/[^\p{Letter}\p{Number}\p{Mark}._-]+/gu, "-")
+    .replace(/^[.-]+|[.-]+$/g, "")
     .slice(0, 80);
   return safe || "hawya-export";
 }

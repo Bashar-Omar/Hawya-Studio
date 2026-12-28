@@ -1,14 +1,4 @@
-import {
-  Archive,
-  Copy,
-  FileUp,
-  FolderOpen,
-  HardDrive,
-  Pencil,
-  Plus,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+import { Archive, Copy, FileUp, Search, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ProjectLibraryItem } from "@/application/queries/project-library-query";
@@ -140,7 +130,7 @@ function ProjectCard({
     <article className="project-card">
       <button className="project-card__open" type="button" onClick={openProject}>
         <div className="project-card__thumb" aria-hidden="true">
-          <FolderOpen size={24} strokeWidth={1.6} />
+          <b>{Array.from(item.metadata.name)[0]}</b>
         </div>
         <div className="project-card__copy">
           <div className="project-card__title-row">
@@ -174,7 +164,10 @@ function ProjectCard({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setRenameOpen(true)}
+          onClick={() => {
+            setRenameValue(item.metadata.name);
+            setRenameOpen(true);
+          }}
           disabled={busy !== null}
         >
           <Pencil aria-hidden="true" size={15} />
@@ -358,24 +351,17 @@ export function StudioHomePage() {
     await refreshStorage();
   };
 
-  const panel = (
-    <div className="shell-panel-content">
-      <p className="panel-kicker">{t("studio.shell.library")}</p>
-      <h2>{t("studio.projects.title")}</h2>
-      <div className="panel-note">
-        <HardDrive aria-hidden="true" size={17} strokeWidth={1.8} />
-        <span>{t("app.localFirst")}</span>
-      </div>
-      <p className="panel-helper">{t("studio.projects.localOnly")}</p>
-    </div>
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLocaleLowerCase();
+  const matches = items.filter(({ metadata }) =>
+    [metadata.name, metadata.clientName].some((value) => value?.toLocaleLowerCase().includes(term)),
   );
 
   return (
-    <AppShell title={t("studio.title")} subtitle={t("studio.subtitle")} railPanel={panel}>
-      <div className="page-content page-content--wide">
+    <AppShell title={t("studio.title")} subtitle={t("studio.subtitle")}>
+      <div className="page-content page-content--wide library">
         <section className="page-heading project-library-heading">
           <div>
-            <p className="eyebrow">{t("studio.projects.title")}</p>
             <h1>{t("studio.projects.heading")}</h1>
             <p>{t("studio.projects.body")}</p>
           </div>
@@ -419,29 +405,36 @@ export function StudioHomePage() {
         ) : items.length === 0 ? (
           <section className="empty-project-state" aria-labelledby="empty-project-title">
             <div className="empty-project-state__icon" aria-hidden="true">
-              <FolderOpen size={30} strokeWidth={1.5} />
+              <span className="folder-art">
+                <i />
+                <i />
+                <i />
+              </span>
             </div>
             <div className="empty-project-state__copy">
               <h2 id="empty-project-title">{t("studio.projects.emptyTitle")}</h2>
               <p>{t("studio.projects.emptyBody")}</p>
             </div>
-            <div className="empty-project-state__actions">
-              <Button onClick={() => navigate(newProjectPath())}>
-                <Plus aria-hidden="true" size={16} />
-                {t("studio.projects.create")}
-              </Button>
-              <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-                <FileUp aria-hidden="true" size={16} />
-                {t("studio.projects.open")}
-              </Button>
-            </div>
           </section>
         ) : (
-          <section className="project-grid" aria-label={t("studio.projects.title")}>
-            {items.map((item) => (
-              <ProjectCard key={item.id} item={item} onChanged={refresh} />
-            ))}
-          </section>
+          <>
+            <label className="library-search">
+              <Search size={17} />
+              <input
+                type="search"
+                aria-label={t("studio.search")}
+                placeholder={t("studio.search")}
+                value={query}
+                onChange={(e) => setQuery(e.currentTarget.value)}
+              />
+            </label>
+            {!matches.length && <p role="status">{t("studio.noMatches")}</p>}
+            <section className="project-grid" aria-label={t("studio.projects.title")}>
+              {matches.map((item) => (
+                <ProjectCard key={item.id} item={item} onChanged={refresh} />
+              ))}
+            </section>
+          </>
         )}
 
         <StorageCard diagnostics={diagnostics} onRequestPersistence={requestPersistence} />

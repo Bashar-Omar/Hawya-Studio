@@ -20,9 +20,7 @@ async function finishMinimalEnglishProject(page: Page, name: string): Promise<vo
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: "Guide" })).toBeVisible();
   await page.getByRole("button", { name: "Finish setup" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
 }
 
 test("English minimal setup survives a page close/reopen and finishes at the empty guide shell", async ({
@@ -47,9 +45,7 @@ test("English minimal setup survives a page close/reopen and finishes at the emp
   await expect(reopened.getByRole("heading", { name: "Guide" })).toBeVisible();
   await reopened.getByRole("button", { name: "Finish setup" }).click();
 
-  await expect(
-    reopened.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(reopened.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
   await expect(reopened.getByText("No guide pages generated yet")).toBeVisible();
 });
 
@@ -70,9 +66,7 @@ test("Arabic UI completes a minimal project with RTL intact", async ({ page }) =
   }
 
   await page.getByRole("button", { name: "إنهاء الإعداد" }).click();
-  await expect(
-    page.getByRole("heading", { name: "اكتمل الإعداد وهيكل الدليل جاهز." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أنشئ دليل الهوية" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });
 
@@ -98,9 +92,7 @@ test("project library supports rename, duplicate, backup export, delete and .haw
   expect(downloadPath).not.toBeNull();
 
   await page.getByRole("button", { name: "Duplicate" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
   await page.getByRole("button", { name: "Back to projects" }).click();
   await expect(page.getByRole("heading", { name: "Portable Identity Renamed Copy" })).toBeVisible();
 
@@ -113,9 +105,7 @@ test("project library supports rename, duplicate, backup export, delete and .haw
     throw new Error("Expected Playwright download path");
   }
   await page.locator('input[type="file"]').setInputFiles(downloadPath);
-  await expect(
-    page.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
   await page.getByRole("button", { name: "Back to projects" }).click();
   await expect(page.locator("article.project-card")).toHaveCount(2);
 });

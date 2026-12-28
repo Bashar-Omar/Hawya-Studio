@@ -1,3 +1,5 @@
+import { exportFormatsAr } from "@/i18n/export-formats-ar";
+import { auditKey } from "@/i18n/audit-messages";
 import { ArrowLeft, Download, Printer, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -87,6 +89,12 @@ export default function ExportCenterPage({ projectId }: { projectId: ProjectId }
   const { navigate } = useRouter();
   const { locale, t } = useI18n();
   const announce = useAnnounce();
+  const formatLabel = (item: ExportFormat) =>
+    locale === "ar" ? exportFormatsAr[item].label : FORMAT_LABELS[item];
+  const languageNames =
+    locale === "ar"
+      ? { ar: "العربية", en: "الإنجليزية", bilingual: "العربية والإنجليزية" }
+      : { ar: "Arabic", en: "English", bilingual: "English + Arabic" };
   const featureRef = useRef<ExportFeatureRuntime | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [workspace, setWorkspace] = useState<ExportWorkspace | null>(null);
@@ -311,7 +319,7 @@ export default function ExportCenterPage({ projectId }: { projectId: ProjectId }
                       }}
                       aria-pressed={item === format}
                     >
-                      <strong>{FORMAT_LABELS[item]}</strong>
+                      <strong>{formatLabel(item)}</strong>
                       <span>
                         {EXPORT_FIDELITY_CONTRACTS[item].vector
                           ? t("export.fidelity.vector")
@@ -324,12 +332,12 @@ export default function ExportCenterPage({ projectId }: { projectId: ProjectId }
             ))}
           </aside>
 
-          <main className="export-config">
+          <div className="export-config">
             <section className="export-card">
               <div className="export-card__title">
                 <div>
                   <p className="eyebrow">{t("export.selected")}</p>
-                  <h2>{FORMAT_LABELS[format]}</h2>
+                  <h2>{formatLabel(format)}</h2>
                 </div>
                 <fieldset className="export-fidelity-chips">
                   <legend className="sr-only">{t("export.fidelity.title")}</legend>
@@ -345,9 +353,11 @@ export default function ExportCenterPage({ projectId }: { projectId: ProjectId }
                 </fieldset>
               </div>
 
-              <p>{fidelity.description}</p>
+              <p>{locale === "ar" ? exportFormatsAr[format].description : fidelity.description}</p>
               {fidelity.limitation ? (
-                <p className="export-limitation">{fidelity.limitation}</p>
+                <p className="export-limitation">
+                  {locale === "ar" ? exportFormatsAr[format].limitation : fidelity.limitation}
+                </p>
               ) : null}
 
               <div className="export-option-grid">
@@ -362,7 +372,7 @@ export default function ExportCenterPage({ projectId }: { projectId: ProjectId }
                   >
                     {availableLocaleModes.map((mode) => (
                       <option key={mode} value={mode}>
-                        {mode}
+                        {languageNames[mode]}
                       </option>
                     ))}
                   </select>
@@ -628,20 +638,23 @@ export default function ExportCenterPage({ projectId }: { projectId: ProjectId }
 
               {preflight?.issues.length ? (
                 <ul className="export-preflight__issues">
-                  {preflight.issues.map((issue) => (
-                    <li
-                      key={`${issue.code}:${issue.location}:${issue.detail ?? ""}`}
-                      data-severity={issue.severity}
-                    >
-                      <strong>
-                        {issue.severity === "blocking"
-                          ? t("audit.severity.blocking")
-                          : t("audit.severity.warning")}
-                      </strong>
-                      <span>{issue.detail ?? issue.code}</span>
-                      <code>{issue.location}</code>
-                    </li>
-                  ))}
+                  {preflight.issues.map((issue) => {
+                    const key = auditKey(issue.code);
+                    return (
+                      <li
+                        key={`${issue.code}:${issue.location}:${issue.detail ?? ""}`}
+                        data-severity={issue.severity}
+                      >
+                        <strong>
+                          {issue.severity === "blocking"
+                            ? t("audit.severity.blocking")
+                            : t("audit.severity.warning")}
+                        </strong>
+                        <span>{key ? t(key) : (issue.detail ?? issue.code)}</span>
+                        <code>{issue.location}</code>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="export-preflight__clean">{t("export.preflightClean")}</p>
@@ -686,7 +699,7 @@ export default function ExportCenterPage({ projectId }: { projectId: ProjectId }
                 {format === "print" ? t("export.openPrint") : t("export.download")}
               </Button>
             </div>
-          </main>
+          </div>
         </div>
       </div>
     </AppShell>

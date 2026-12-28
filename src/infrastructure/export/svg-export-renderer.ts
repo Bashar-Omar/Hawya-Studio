@@ -19,6 +19,15 @@ export interface SvgExportOptions {
 
 type AssetMap = ReadonlyMap<string, { mime: string; bytes: Uint8Array }>;
 
+function pageTitle(page: GuidePage, mode: TemplateLocaleMode) {
+  return (
+    (mode === "ar" ? page.name.ar : page.name.en) ??
+    page.name.en ??
+    page.name.ar ??
+    page.semanticType
+  );
+}
+
 function transformAttribute(transform: LayerTransform): string {
   const cx = transform.x + transform.width / 2;
   const cy = transform.y + transform.height / 2;
@@ -55,8 +64,8 @@ function shapeMarkup(layer: Extract<RenderedSceneLayer, { type: "shape" }>): str
 function editableTextMarkup(layer: RenderedTextLayer, style: ExportTextStyle): string {
   const anchor =
     layer.alignment === "center" ? "middle" : layer.alignment === "end" ? "end" : "start";
-  const x =
-    anchor === "middle" ? layer.transform.width / 2 : anchor === "end" ? layer.transform.width : 0;
+  const right = layer.direction === "rtl" ? anchor === "start" : anchor === "end";
+  const x = anchor === "middle" ? layer.transform.width / 2 : right ? layer.transform.width : 0;
   const lines = layer.text.split("\n");
   const tspans = lines
     .map(
@@ -64,7 +73,7 @@ function editableTextMarkup(layer: RenderedTextLayer, style: ExportTextStyle): s
         `<tspan x="${x}" dy="${index === 0 ? style.fontSize : style.lineHeight}">${escapeXml(line || " ")}</tspan>`,
     )
     .join("");
-  return `<text x="${x}" y="0" dominant-baseline="hanging" text-anchor="${anchor}" direction="${layer.direction}" font-family="${escapeXml(style.fontFamily)}" font-size="${style.fontSize}" font-weight="${style.fontWeight}" font-style="${style.fontStyle}" letter-spacing="${style.letterSpacing}" fill="${escapeXml(style.fill)}">${tspans}</text>`;
+  return `<text x="${x}" y="0" text-anchor="${anchor}" direction="${layer.direction}" font-family="${escapeXml(style.fontFamily)}, sans-serif" font-size="${style.fontSize}" font-weight="${style.fontWeight}" font-style="${style.fontStyle}" letter-spacing="${style.letterSpacing}" fill="${escapeXml(style.fill)}">${tspans}</text>`;
 }
 
 async function outlinedTextMarkup(
@@ -93,7 +102,7 @@ async function outlinedTextMarkup(
     const xOffset =
       layer.alignment === "center"
         ? (layer.transform.width - renderedWidth) / 2
-        : layer.alignment === "end"
+        : (layer.direction === "rtl" ? layer.alignment === "start" : layer.alignment === "end")
           ? layer.transform.width - renderedWidth
           : 0;
     const baseline = lineIndex * style.lineHeight + outline.ascent * scale;
@@ -113,10 +122,59 @@ export class SvgExportRenderer implements ExportRenderer<SvgExportOptions> {
 
   constructor(
     private readonly binaries: BinaryStore,
-    private readonly outliner: FontOutliner,
+    private readonly outliner: FontOutliner | null,
     private readonly mode: "editable" | "outlined",
   ) {
     this.format = mode === "editable" ? "svg-editable" : "svg-outlined";
+  }
+
+  // Previews only need the binaries actually placed on this page.
+  static async preview(
+    store: BinaryStore,
+    snapshot: ProjectSnapshot,
+    page: GuidePage,
+    localeMode: TemplateLocaleMode,
+    signal: AbortSignal,
+  ) {
+    const renderer = new SvgExportRenderer(store, null, "editable");
+    const scene = resolveExportScene(snapshot, page, localeMode);
+    const ids = new Set(
+      scene.rendered.layers.flatMap((layer) =>
+        (layer.type === "image" || layer.type === "vector") && layer.visible && layer.assetId
+          ? [layer.assetId]
+          : [],
+      ),
+    );
+    const fonts = snapshot.project.brand.typography.fonts.filter((font) =>
+      Object.values(scene.textStyles).some((style) => style.fontRefId === font.id),
+    );
+    for (const font of fonts) ids.add(font.assetId);
+    const assets = await renderer.loadAssets(
+      { ...snapshot, assets: snapshot.assets.filter((asset) => ids.has(asset.id)) },
+      signal,
+    );
+    // Fonts stay in this local blob only. Exported SVG keeps its existing licensing policy.
+    const rules = fonts
+      .map((font, index) => {
+        const asset = assets.get(font.assetId);
+        if (!asset) return "";
+        for (const style of Object.values(scene.textStyles)) {
+          if (style.fontRefId === font.id) style.fontFamily = `HawyaPreview${index}`;
+        }
+        const uri = dataUri("application/octet-stream", asset.bytes);
+        return `@font-face{font-family:HawyaPreview${index};src:url("${uri}")}`;
+      })
+      .join("");
+    const svg = await renderer.renderPage(
+      snapshot,
+      page,
+      { localeMode },
+      assets,
+      new Map(),
+      signal,
+      scene,
+    );
+    return rules ? svg.replace("</title>", () => `</title><style>${rules}</style>`) : svg;
   }
 
   async render(
@@ -134,7 +192,7 @@ export class SvgExportRenderer implements ExportRenderer<SvgExportOptions> {
       if (!page) throw new Error(`Export page ${pageId} is missing`);
       const svg = await this.renderPage(snapshot, page, options, assets, fontBytesByRef, signal);
       artifacts.push({
-        filename: `${slugifyFilename(snapshot.project.metadata.name)}-${slugifyFilename(page.name.en ?? page.name.ar ?? page.semanticType)}${this.mode === "outlined" ? "-outlined" : ""}.svg`,
+        filename: `${slugifyFilename(snapshot.project.metadata.name)}-${slugifyFilename(pageTitle(page, options.localeMode))}${this.mode === "outlined" ? "-outlined" : ""}.svg`,
         mime: "image/svg+xml",
         bytes: utf8(svg),
       });
@@ -169,8 +227,8 @@ export class SvgExportRenderer implements ExportRenderer<SvgExportOptions> {
     assets: AssetMap,
     fonts: ReadonlyMap<string, Uint8Array>,
     signal: AbortSignal,
+    scene = resolveExportScene(snapshot, page, options.localeMode),
   ): Promise<string> {
-    const scene = resolveExportScene(snapshot, page, options.localeMode);
     const content: string[] = [];
     if (scene.rendered.background.type === "solid")
       content.push(
@@ -199,7 +257,7 @@ export class SvgExportRenderer implements ExportRenderer<SvgExportOptions> {
         body = shapeMarkup(layer);
       } else if (layer.type === "image" || layer.type === "vector") {
         const asset = layer.assetId ? assets.get(layer.assetId) : undefined;
-        if (!asset) {
+        if (!asset?.mime.startsWith("image/")) {
           throw new Error(`Asset ${layer.assetId ?? "unknown"} is unavailable during SVG export`);
         }
         const fit = layer.type === "image" ? layer.fit : "contain";
@@ -214,6 +272,7 @@ export class SvgExportRenderer implements ExportRenderer<SvgExportOptions> {
           if (!fontBytes) {
             throw new Error(`Font binary for text layer ${layer.id} is unavailable`);
           }
+          if (!this.outliner) throw new Error("Font outliner unavailable");
           body = await outlinedTextMarkup(layer, style, fontBytes, this.outliner, signal);
         }
       }
@@ -223,6 +282,6 @@ export class SvgExportRenderer implements ExportRenderer<SvgExportOptions> {
     for (const layer of sorted.filter((candidate) => !candidate.parentGroupId)) {
       content.push(await renderLayer(layer));
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.rendered.pageWidth}${page.canvas.unit}" height="${scene.rendered.pageHeight}${page.canvas.unit}" viewBox="0 0 ${scene.rendered.pageWidth} ${scene.rendered.pageHeight}" data-hawya-export="${this.mode}"><title>${escapeXml(page.name.en ?? page.name.ar ?? page.semanticType)}</title>${content.join("")}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.rendered.pageWidth}${page.canvas.unit}" height="${scene.rendered.pageHeight}${page.canvas.unit}" viewBox="0 0 ${scene.rendered.pageWidth} ${scene.rendered.pageHeight}" data-hawya-export="${this.mode}"><title>${escapeXml(pageTitle(page, options.localeMode))}</title>${content.join("")}</svg>`;
   }
 }

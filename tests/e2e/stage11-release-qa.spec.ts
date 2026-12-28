@@ -85,7 +85,7 @@ test("Stage 11 exports the latest in-memory project after a simulated IndexedDB 
   await expect(recovery).toContainText("Your latest work is still present");
   await expect(page.locator(".editor-save-state--failed")).toContainText("Save failed");
 
-  const createdTextLayer = page.locator(".editor-scene-layer--text").last();
+  const createdTextLayer = page.locator('.editor-scene-layer--text[data-source="extra"]').last();
   await expect(createdTextLayer).toContainText("نص عربي");
   const textLayerId = await createdTextLayer.getAttribute("data-layer-id");
   expect(textLayerId).not.toBeNull();
@@ -137,7 +137,7 @@ test("Stage 11 preserves mixed bidi stress text and physical canvas coordinates 
   await createArabicProjectAndOpenEditor(page);
   await page.getByRole("button", { name: "Add text (T)" }).click();
 
-  const createdTextLayer = page.locator(".editor-scene-layer--text").last();
+  const createdTextLayer = page.locator('.editor-scene-layer--text[data-source="extra"]').last();
   await expect(createdTextLayer).toBeVisible();
   const textLayerId = await createdTextLayer.getAttribute("data-layer-id");
   expect(textLayerId).not.toBeNull();

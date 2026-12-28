@@ -7,7 +7,11 @@ import { describe, expect, it } from "vitest";
 
 import { createSemanticPageContent } from "@/domain/guide/page-content";
 import { FULL_PAGE_CATALOG } from "@/domain/guide/page-catalog";
-import { compatibleTemplates, resolveDefaultTemplate } from "@/domain/templates/template-engine";
+import {
+  templateById,
+  compatibleTemplates,
+  resolveDefaultTemplate,
+} from "@/domain/templates/template-engine";
 
 interface GoldenSample {
   localeMode: "en" | "ar" | "bilingual";
@@ -96,4 +100,19 @@ describe("Stage 05 built-in template catalog", () => {
       Object.values(editorial.slotBindings).sort(),
     );
   });
+});
+
+it("opens existing two-slot covers unchanged and gives new guides their own cover ID", () => {
+  const old = templateById("essential.cover.standard");
+  expect(old?.slots.map((slot) => slot.id)).toEqual(["standard-1", "standard-2"]);
+  expect(old?.slots[0]?.rect).toEqual({ x: 10, y: 10, width: 80, height: 18 });
+  const current = resolveDefaultTemplate("cover", "essential", "ar");
+  expect(current.template.id).not.toEqual(old?.id);
+  expect(current.template.slots.map((slot) => slot.role)).toEqual([
+    "brand.name",
+    "brand.descriptor",
+    "brand.logo.primary",
+    "brand.colors.palette",
+  ]);
+  expect(templateById(current.template.id)).toBe(current.template);
 });

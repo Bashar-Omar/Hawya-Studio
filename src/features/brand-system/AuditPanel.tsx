@@ -1,3 +1,4 @@
+import { ISSUE_KEYS } from "@/i18n/audit-messages";
 import { CheckCircle2, RefreshCw, ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -5,7 +6,7 @@ import type { BrandSystemView } from "@/application/queries/brand-system-query";
 import type { ProjectAuditView } from "@/application/queries/project-audit-query";
 import { useStudioRuntime } from "@/app/providers/studio-runtime";
 import { Button } from "@/components/ui/button";
-import type { AuditIssue, AuditIssueCode, AuditQuickFix } from "@/domain/audit/audit-engine";
+import type { AuditIssue, AuditQuickFix } from "@/domain/audit/audit-engine";
 import type { LogoVariant } from "@/domain/brand/brand-system";
 import type { ProjectId } from "@/domain/project/hawya-project";
 import {
@@ -17,34 +18,6 @@ import {
 } from "@/domain/smart/logo-analysis";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/types";
-
-const ISSUE_KEYS: Record<AuditIssueCode, MessageKey> = {
-  "missing-primary-logo": "audit.issue.missingPrimaryLogo",
-  "missing-primary-color": "audit.issue.missingPrimaryColor",
-  "missing-body-style": "audit.issue.missingBodyStyle",
-  "unresolved-guide-page": "audit.issue.unresolvedGuidePage",
-  "missing-binary": "audit.issue.missingBinary",
-  "duplicate-source-hash": "audit.issue.duplicateSourceHash",
-  "huge-asset": "audit.issue.hugeAsset",
-  "unsanitized-svg": "audit.issue.unsanitizedSvg",
-  "missing-logo-asset": "audit.issue.missingLogoAsset",
-  "missing-font-asset": "audit.issue.missingFontAsset",
-  "missing-layer-asset": "audit.issue.missingLayerAsset",
-  "missing-project-asset": "audit.issue.missingProjectAsset",
-  "missing-color-token": "audit.issue.missingColorToken",
-  "missing-text-style-token": "audit.issue.missingTextStyleToken",
-  "detached-color-token": "audit.issue.detachedColorToken",
-  "detached-text-style": "audit.issue.detachedTextStyle",
-  "stale-print-value": "audit.issue.stalePrintValue",
-  "arabic-font-coverage": "audit.issue.arabicFontCoverage",
-  "arabic-font-shaping-review": "audit.issue.arabicFontShapingReview",
-  "invalid-local-override": "audit.issue.invalidLocalOverride",
-  "empty-guide-section": "audit.issue.emptyGuideSection",
-  "incompatible-page-template": "audit.issue.incompatiblePageTemplate",
-  "layer-outside-page": "audit.issue.layerOutsidePage",
-  "zero-layer-size": "audit.issue.zeroLayerSize",
-  "hidden-required-slot": "audit.issue.hiddenRequiredSlot",
-};
 
 const QUICK_FIX_KEYS: Record<AuditQuickFix["type"], MessageKey> = {
   "use-color-token": "audit.fix.useToken",

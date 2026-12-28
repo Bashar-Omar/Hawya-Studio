@@ -1,3 +1,4 @@
+import type { ExportScene } from "@/domain/export/export-scene";
 import ReactMoveable from "react-moveable";
 import {
   type CSSProperties,
@@ -32,6 +33,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 
 interface EditorCanvasProps {
   scene: RenderedScene;
+  textStyles: ExportScene["textStyles"];
   unit: "px" | "mm" | "in" | "pt";
   viewport: EditorViewportState;
   tool: EditorTool;
@@ -111,7 +113,7 @@ function InlineTextEditor({
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
-          onCommit(draft);
+          onCommit(value);
         }
       }}
       onPointerDown={(event) => event.stopPropagation()}
@@ -198,6 +200,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
       className: classes,
       style: layerStyle(layer, transform, unitScale),
       "data-layer-id": layer.id,
+      "data-source": layer.source,
       ref: (element: HTMLDivElement | null) => registerLayer(layer.id, element),
       onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
         if (props.tool !== "select" || props.spaceDown) return;
@@ -224,6 +227,7 @@ export function EditorCanvas(props: EditorCanvasProps) {
     }
 
     if (layer.type === "text") {
+      const font = props.textStyles[layer.id];
       return (
         <div {...common} key={layer.id} dir={layer.direction} lang={layer.language}>
           {editingId === layer.id ? (
@@ -239,7 +243,13 @@ export function EditorCanvas(props: EditorCanvasProps) {
             <div
               className="editor-text-content"
               style={{
-                color: layer.fill,
+                fontSize: font?.fontSize,
+                lineHeight: font ? `${font.lineHeight}px` : undefined,
+                fontWeight: font?.fontWeight,
+                fontStyle: font?.fontStyle,
+                fontFamily: font?.fontFamily,
+                letterSpacing: font?.letterSpacing,
+                color: font?.fill ?? layer.fill,
                 textAlign:
                   layer.alignment === "start"
                     ? "start"

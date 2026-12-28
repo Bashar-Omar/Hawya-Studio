@@ -24,9 +24,7 @@ async function finishProject(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: "Guide" })).toBeVisible();
   await page.getByRole("button", { name: "Finish setup" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
   await page.getByRole("button", { name: "Open Brand System" }).click();
   await expect(page.getByRole("heading", { name: "Stage Seven Identity", level: 1 })).toBeVisible();
 }
@@ -82,7 +80,7 @@ test("Smart Audit measures logo geometry, requires explicit professional-rule co
     .click();
   await expect(page.locator(".audit-palette__item").first()).toContainText("Token exists");
 
-  await page.getByRole("button", { name: "Guide shell" }).click();
+  await page.getByRole("button", { name: "Back to guide" }).click();
   await page.getByLabel("Profile").selectOption("minimal");
   await page.getByRole("button", { name: "Generate guide" }).click();
   await page.getByRole("button", { name: "Edit page" }).click();

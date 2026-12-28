@@ -7,7 +7,7 @@ import { guidePageStatus, type GuidePageStatus } from "@/domain/guide/guide-stat
 import type { GuidePage, PageId } from "@/domain/guide/guide-document";
 import type { SemanticPageType } from "@/domain/guide/page-catalog";
 import type { ProjectId, ProjectSnapshot } from "@/domain/project/hawya-project";
-import { compatibleTemplates, templateById } from "@/domain/templates/template-engine";
+import { layoutOptions, templateById } from "@/domain/templates/template-engine";
 import type { PageTemplate, TemplateLocaleMode } from "@/domain/templates/template-definition";
 
 export interface GuideSlotView {
@@ -69,7 +69,7 @@ export class GuideStudioQuery {
         ...(template ? { template } : {}),
         status: guidePageStatus(snapshot, page),
         slots,
-        compatibleTemplates: compatibleTemplates(page.semanticType as SemanticPageType, localeMode),
+        compatibleTemplates: layoutOptions(page.semanticType as SemanticPageType, localeMode),
       };
     }
     return { snapshot, localeMode, pageViews };

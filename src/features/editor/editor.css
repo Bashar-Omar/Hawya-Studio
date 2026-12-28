@@ -433,7 +433,9 @@
 
 .editor-palette-layer {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12px, 1fr));
+  direction: ltr;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -566,6 +568,83 @@
   }
 
   .editor-topbar__status {
+    display: none;
+  }
+}
+.app-shell:has(.editor-page-shell) {
+  height: 100dvh;
+}
+.editor-page-shell {
+  height: 100%;
+  min-height: 420px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor-workspace {
+  min-width: 0;
+}
+.editor-canvas-column {
+  background:
+    radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--text-2) 21%, transparent) 0.8px,
+      transparent 1px
+    )
+    0 0 / 17px 17px,
+    var(--surface-2);
+}
+.editor-panel {
+  overflow: auto;
+}
+.editor-panel h2 {
+  font-weight: 650;
+}
+.editor-toolbar {
+  padding: 7px 14px;
+  box-shadow: 0 2px 6px #00000004;
+}
+.editor-toolbar .button-base[aria-pressed="true"],
+.mobile-editor-controls [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+  color: var(--accent);
+}
+.mobile-editor-controls {
+  display: none;
+}
+.editor-toolbar__group--alignment {
+  display: flex;
+}
+@media (max-width: 780px) {
+  .editor-page-shell {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .mobile-editor-controls {
+    display: flex;
+    justify-content: space-around;
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border);
+  }
+  .editor-workspace {
+    position: relative;
+  }
+  .editor-workspace[data-panel="layers"] .editor-layer-tree,
+  .editor-workspace[data-panel="properties"] .editor-inspector {
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(82%, 300px);
+    z-index: 30;
+    box-shadow: var(--shadow-lg);
+    overflow: auto;
+  }
+  .editor-workspace[data-panel="properties"] .editor-inspector {
+    inset-inline: auto 0;
+  }
+  .editor-topbar__status {
+    display: flex;
+    font-size: 10px;
+  }
+  .editor-topbar__status > span:last-child {
     display: none;
   }
 }

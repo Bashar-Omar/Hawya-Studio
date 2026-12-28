@@ -10,7 +10,7 @@ const StudioRuntimeContext = createContext<StudioRuntime | null>(null);
 export function StudioRuntimeProvider({ children }: { children: ReactNode }) {
   const runtime = useMemo(() => createStudioRuntime(), []);
 
-  useEffect(() => () => runtime.database.close(), [runtime]);
+  useEffect(() => () => runtime.database.close({ disableAutoOpen: false }), [runtime]);
 
   return <StudioRuntimeContext.Provider value={runtime}>{children}</StudioRuntimeContext.Provider>;
 }

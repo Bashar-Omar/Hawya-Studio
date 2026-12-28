@@ -27,7 +27,7 @@ function layerStyle(layer: RenderedSceneLayer, unit: PageUnit): CSSProperties {
   const transform = layer.transform;
   return {
     position: "absolute",
-    insetInlineStart: documentLength(transform.x, unit),
+    left: documentLength(transform.x, unit),
     top: documentLength(transform.y, unit),
     width: documentLength(transform.width, unit),
     height: documentLength(transform.height, unit),
@@ -139,7 +139,7 @@ function PrintLayer({
   const shapeStyle: CSSProperties = {
     ...common.style,
     background: layer.palette?.length
-      ? `linear-gradient(90deg, ${layer.palette.join(", ")})`
+      ? `linear-gradient(90deg, ${layer.palette.map((color, i, all) => `${color} ${(100 * i) / all.length}% ${(100 * (i + 1)) / all.length}%`).join(", ")})`
       : layer.shape === "line"
         ? "transparent"
         : layer.fill,

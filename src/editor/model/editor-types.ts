@@ -38,6 +38,7 @@ interface RenderedSceneLayerBase {
 
 export interface RenderedTextLayer extends RenderedSceneLayerBase {
   type: "text";
+  typesetting?: { size: number; weight: number; fontId?: string };
   text: string;
   direction: "auto" | ContentDirection;
   language?: string;

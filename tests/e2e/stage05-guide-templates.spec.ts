@@ -21,9 +21,7 @@ async function createBilingualProjectWithColor(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: "Guide" })).toBeVisible();
   await page.getByRole("button", { name: "Finish setup" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Setup complete. The guide shell is ready." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your brand guide" })).toBeVisible();
 }
 
 test("guide templates switch without losing semantic content and live tokens update", async ({
@@ -35,7 +33,7 @@ test("guide templates switch without losing semantic content and live tokens upd
   await page.getByRole("button", { name: "Generate guide" }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Your brand guide is generated from reusable semantic content.",
+      name: "Brand guide",
     }),
   ).toBeVisible();
 
@@ -53,7 +51,7 @@ test("guide templates switch without losing semantic content and live tokens upd
   const token = page.locator("article.color-token-card").first();
   await token.getByLabel("HEX").fill("#445566");
   await token.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("button", { name: "Guide shell" }).click();
+  await page.getByRole("button", { name: "Back to guide" }).click();
   await page.getByRole("button", { name: "Color Palette", exact: false }).click();
   await expect(page.locator(".guide-canvas")).toContainText("#445566");
 });

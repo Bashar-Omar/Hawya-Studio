@@ -11,9 +11,7 @@ test("loads the Hawya Studio landing foundation without console errors", async (
   await page.goto("/");
 
   await expect(page).toHaveTitle("Hawya Studio");
-  await expect(
-    page.getByRole("heading", { name: "Encode the brand once. Publish it everywhere." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your brand, in one guide." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Studio" })).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });

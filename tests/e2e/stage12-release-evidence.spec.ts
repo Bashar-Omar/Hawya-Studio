@@ -161,9 +161,7 @@ async function createArabicReleaseProject(page: Page): Promise<void> {
   }
 
   await page.getByRole("button", { name: "إنهاء الإعداد" }).click();
-  await expect(
-    page.getByRole("heading", { name: "اكتمل الإعداد وهيكل الدليل جاهز." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أنشئ دليل الهوية" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.screenshot({ path: join(EVIDENCE_DIR, "03-project-ar-rtl.png"), fullPage: true });
 }
@@ -204,13 +202,13 @@ async function createExportReadyProject(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Add text style" }).click();
   await expect(page.locator(".type-style-card")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Guide shell" }).click();
+  await page.getByRole("button", { name: "Back to guide" }).click();
   await page.getByLabel("Profile").selectOption("minimal");
   await page.getByLabel("Document locale mode").selectOption("bilingual");
   await page.getByRole("button", { name: "Generate guide" }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Your brand guide is generated from reusable semantic content.",
+      name: "Brand guide",
     }),
   ).toBeVisible();
 

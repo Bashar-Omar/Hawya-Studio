@@ -36,6 +36,7 @@ export function Button({
   return (
     <button
       ref={ref}
+      title={props.title ?? (size === "icon" ? props["aria-label"] : undefined)}
       className={joinClassNames(
         "button-base",
         variantClasses[variant],

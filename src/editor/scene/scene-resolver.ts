@@ -1,3 +1,4 @@
+import { composeFolio } from "./folio/compose";
 import type { AssetId } from "@/domain/assets/asset";
 import type { LocalizedString, Paint } from "@/domain/common/primitives";
 import {
@@ -39,7 +40,9 @@ function textFromBinding(value: ResolvedBindingValue, mode: TemplateLocaleMode):
     return value.items.map((item) => `• ${localeText(item, mode)}`).join("\n");
   if (value.kind === "summary") {
     const { assets, logos, colors, fonts, textStyles } = value.values;
-    return `Assets ${assets} · Logos ${logos} · Colors ${colors} · Fonts ${fonts} · Styles ${textStyles}`;
+    const ar = `الملفات ${assets} · الشعارات ${logos} · الألوان ${colors} · الخطوط ${fonts} · الأنماط ${textStyles}`;
+    const en = `Assets ${assets} · Logos ${logos} · Colors ${colors} · Fonts ${fonts} · Styles ${textStyles}`;
+    return localeText({ ar, en }, mode);
   }
   if (value.kind === "rule") return JSON.stringify(value.value, null, 2);
   if (value.kind === "colors")
@@ -57,7 +60,9 @@ function textFromBinding(value: ResolvedBindingValue, mode: TemplateLocaleMode):
 function assetFromBinding(value: ResolvedBindingValue | undefined): AssetId | undefined {
   if (!value) return undefined;
   if (value.kind === "logos") return value.variants[0]?.assetId;
-  if (value.kind === "assets") return value.assets[0]?.id;
+  if (value.kind === "assets")
+    return value.assets.find((asset) => asset.kind !== "font" && asset.mime.startsWith("image/"))
+      ?.id;
   return undefined;
 }
 
@@ -92,7 +97,7 @@ function templateLayer(
     id,
     name: slot.role,
     source: "template" as const,
-    visible: override?.visible ?? true,
+    visible: override?.visible ?? Boolean(value || slot.required || override?.text),
     locked: override?.locked ?? false,
     opacity: 1,
     transform,
@@ -114,9 +119,17 @@ function templateLayer(
   return {
     ...base,
     type: "text",
-    text: override?.text ?? (value ? textFromBinding(value, mode) : "Needs input"),
+    text:
+      override?.text ??
+      (value
+        ? textFromBinding(value, mode)
+        : slot.required
+          ? mode === "ar"
+            ? "بيانات ناقصة"
+            : "Needs input"
+          : ""),
     direction: mode === "ar" ? "rtl" : mode === "en" ? "ltr" : "auto",
-    alignment: mode === "ar" ? "end" : "start",
+    alignment: "start",
     fill: "#111111",
   };
 }
@@ -211,6 +224,11 @@ export function resolveRenderedScene(
     pageWidth: page.canvas.width,
     pageHeight: page.canvas.height,
     background: page.canvas.background,
-    layers: [...templateLayers, ...extras],
+    layers: [
+      ...(template?.id.endsWith(".folio")
+        ? composeFolio(snapshot, page, localeMode, template, templateLayers)
+        : templateLayers),
+      ...extras,
+    ],
   };
 }

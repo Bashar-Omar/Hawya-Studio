@@ -1,4 +1,4 @@
-import { strFromU8, strToU8, unzip, zip } from "fflate";
+import { strFromU8, strToU8 } from "fflate";
 
 import type { BinaryPayload } from "@/application/ports/binary-store";
 import type { Clock } from "@/application/ports/clock";
@@ -14,10 +14,7 @@ import { projectSnapshotSchema, type ProjectSnapshot } from "@/domain/project/ha
 import { CURRENT_HAWYA_ARCHIVE_FORMAT_VERSION } from "@/domain/project/schema-version";
 import { appMetadata } from "@/app/app-metadata";
 import { err, ok, type Result } from "@/shared/types/result";
-import {
-  isIgnorableOsMetadataPath,
-  normalizeArchivePath,
-} from "@/infrastructure/archive/archive-path";
+import { normalizeArchivePath } from "@/infrastructure/archive/archive-path";
 import { canonicalJson } from "@/infrastructure/archive/canonical-json";
 import {
   archiveChecksumsSchema,
@@ -28,9 +25,8 @@ import {
   type ProjectArchivePolicy,
 } from "@/infrastructure/archive/project-archive-policy";
 
-const ZIP_LOCAL_FILE_SIGNATURE = 0x04034b50;
-const ZIP_EMPTY_ARCHIVE_SIGNATURE = 0x06054b50;
-const ZIP_EPOCH = new Date("1980-01-01T00:00:00.000Z");
+import type { ProjectZipJob, ProjectZipResult } from "./project-zip";
+
 const BINARY_ENTRY_PATTERN = /^(assets|fonts)\/([a-f0-9]{64})\.([a-z0-9]+)$/;
 
 function asArchiveError(error: unknown, fallback: ProjectArchiveError): ProjectArchiveError {
@@ -57,15 +53,6 @@ function compareSemver(left: string, right: string): number {
   return 0;
 }
 
-function hasZipSignature(bytes: Uint8Array): boolean {
-  if (bytes.byteLength < 4) {
-    return false;
-  }
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const signature = view.getUint32(0, true);
-  return signature === ZIP_LOCAL_FILE_SIGNATURE || signature === ZIP_EMPTY_ARCHIVE_SIGNATURE;
-}
-
 function binaryArchivePath(assets: readonly Asset[]): string {
   const sorted = [...assets].sort((left, right) => {
     const leftFont = left.kind === "font" ? 0 : 1;
@@ -81,128 +68,40 @@ function binaryArchivePath(assets: readonly Asset[]): string {
   return `${directory}/${representative.contentHash}.${extension}`;
 }
 
-function zipAsync(files: Record<string, Uint8Array>): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    zip(files, { level: 6, mtime: ZIP_EPOCH }, (error, data) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      resolve(data);
-    });
-  });
-}
-
-interface UnzipResult {
-  entries: Map<string, Uint8Array>;
-}
-
-function unzipWithPolicy(bytes: Uint8Array, policy: ProjectArchivePolicy): Promise<UnzipResult> {
-  if (bytes.byteLength > policy.maxCompressedBytes) {
-    throw new ProjectArchiveError(
-      "archive-too-large",
-      `Compressed archive exceeds ${policy.maxCompressedBytes} bytes`,
-    );
-  }
-  if (!hasZipSignature(bytes)) {
-    throw new ProjectArchiveError("invalid-signature", "File does not have a ZIP signature");
-  }
-
-  return new Promise((resolve, reject) => {
-    const seen = new Set<string>();
-    let count = 0;
-    let totalUncompressed = 0;
-    let policyError: ProjectArchiveError | undefined;
-
-    unzip(
-      bytes,
-      {
-        filter(file) {
-          if (policyError) {
-            return false;
-          }
+async function runProjectZip(job: ProjectZipJob) {
+  const result =
+    typeof Worker === "undefined"
+      ? (await import("./project-zip")).processProjectZip(job)
+      : await new Promise<ProjectZipResult>((resolve, reject) => {
+          const worker = new Worker(
+            new URL("../../workers/project-zip.worker.ts", import.meta.url),
+            { type: "module" },
+          );
+          const timer = setTimeout(() => {
+            worker.terminate();
+            reject(new Error("Project archive processing timed out"));
+          }, 120000);
+          const stop = () => {
+            clearTimeout(timer);
+            worker.terminate();
+          };
+          worker.onmessage = (event: MessageEvent<ProjectZipResult>) => {
+            stop();
+            resolve(event.data);
+          };
+          worker.onerror = worker.onmessageerror = () => {
+            stop();
+            reject(new Error("Project archive worker failed"));
+          };
           try {
-            const path = normalizeArchivePath(file.name);
-            if (isIgnorableOsMetadataPath(path)) {
-              return false;
-            }
-            if (seen.has(path)) {
-              throw new ProjectArchiveError(
-                "duplicate-entry",
-                `Archive contains duplicate entry ${path}`,
-              );
-            }
-            seen.add(path);
-            count += 1;
-            if (count > policy.maxEntries) {
-              throw new ProjectArchiveError(
-                "too-many-entries",
-                `Archive contains more than ${policy.maxEntries} entries`,
-              );
-            }
-            if (file.originalSize > policy.maxEntryUncompressedBytes) {
-              throw new ProjectArchiveError(
-                "entry-too-large",
-                `Archive entry ${path} exceeds the per-entry safety limit`,
-              );
-            }
-            totalUncompressed += file.originalSize;
-            if (totalUncompressed > policy.maxTotalUncompressedBytes) {
-              throw new ProjectArchiveError(
-                "archive-too-large",
-                "Archive exceeds the cumulative uncompressed safety limit",
-              );
-            }
-            return true;
+            worker.postMessage(job);
           } catch (error) {
-            policyError = asArchiveError(
-              error,
-              new ProjectArchiveError("decompression-failed", "Archive preflight failed", error),
-            );
-            return false;
+            stop();
+            reject(error);
           }
-        },
-      },
-      (error, unzipped) => {
-        if (policyError) {
-          reject(policyError);
-          return;
-        }
-        if (error) {
-          reject(
-            new ProjectArchiveError(
-              "decompression-failed",
-              "Archive could not be decompressed",
-              error,
-            ),
-          );
-          return;
-        }
-
-        try {
-          const entries = new Map<string, Uint8Array>();
-          for (const [rawPath, data] of Object.entries(unzipped)) {
-            const path = normalizeArchivePath(rawPath);
-            if (!isIgnorableOsMetadataPath(path)) {
-              entries.set(path, data);
-            }
-          }
-          resolve({ entries });
-        } catch (normalizationError) {
-          reject(
-            asArchiveError(
-              normalizationError,
-              new ProjectArchiveError(
-                "decompression-failed",
-                "Archive entry names could not be normalized",
-                normalizationError,
-              ),
-            ),
-          );
-        }
-      },
-    );
-  });
+        });
+  if (result.op === "error") throw new ProjectArchiveError(result.code, result.message);
+  return result;
 }
 
 export class FflateProjectArchiveCodec implements ProjectArchiveCodec {
@@ -286,7 +185,9 @@ export class FflateProjectArchiveCodec implements ProjectArchiveCodec {
         `Hawya Studio project archive\nProject: ${snapshot.project.metadata.name}\nSchema: ${snapshot.project.schemaVersion}\nExported: ${exportedAt}\n`,
       );
 
-      return ok(await zipAsync(files));
+      const result = await runProjectZip({ op: "pack", files });
+      if (result.op !== "pack") throw new Error("Invalid worker response");
+      return ok(result.bytes);
     } catch (error) {
       return err(
         asArchiveError(
@@ -299,7 +200,9 @@ export class FflateProjectArchiveCodec implements ProjectArchiveCodec {
 
   async decode(bytes: Uint8Array): Promise<Result<ProjectArchiveBundle, ProjectArchiveError>> {
     try {
-      const { entries } = await unzipWithPolicy(bytes, this.policy);
+      const result = await runProjectZip({ op: "unpack", bytes, policy: this.policy });
+      if (result.op !== "unpack") throw new Error("Invalid worker response");
+      const { entries } = result;
       const manifestBytes = entries.get("manifest.json");
       const projectBytes = entries.get("project.json");
       const checksumsBytes = entries.get("checksums.json");
